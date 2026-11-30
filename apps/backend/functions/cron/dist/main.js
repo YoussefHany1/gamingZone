@@ -158,13 +158,11 @@ function optionsFromBody(body) {
 }
 function jobsFromScheduledTick(now) {
   const jobs = ["rss", "article-summaries", "session-reminders"];
-  if (now.getUTCMinutes() === 0) {
-    jobs.push("free-games");
-  }
-  if (now.getUTCHours() === 9 && now.getUTCMinutes() === 0) {
+  jobs.push("free-games");
+  if (now.getUTCHours() === 9) {
     jobs.push("game-releases");
   }
-  if (now.getUTCDay() === 5 && now.getUTCHours() === 12 && now.getUTCMinutes() === 0) {
+  if (now.getUTCDay() === 5 && now.getUTCHours() === 12) {
     jobs.push("weekly-summary");
   }
   return jobs;

@@ -463,12 +463,18 @@ function LatestNews({
   const total = mockData ? mockData.length : feedTotal;
   const loading = mockData ? false : feedLoading;
 
-  // Reset page if total items drop below current page range
+  // Reset page if total items drop below current page range (only once loaded;
+  // while switching to an uncached page, `total` temporarily falls back to 0).
   useEffect(() => {
-    if (currentPage > 1 && (currentPage - 1) * itemsPerPage >= (total || 0)) {
+    if (
+      !loading &&
+      !error &&
+      currentPage > 1 &&
+      (currentPage - 1) * itemsPerPage >= (total || 0)
+    ) {
       setCurrentPage(1);
     }
-  }, [total, itemsPerPage, currentPage]);
+  }, [loading, error, total, itemsPerPage, currentPage]);
 
   const listData: Article[] = useMemo(() => {
     // Force client-side sort to guarantee descending order (newest first)

@@ -39,7 +39,15 @@ interface SummaryResponse {
 }
 
 /** All seven languages the weekly recap is produced in (mirrors the app's UI locales). */
-const SUMMARY_LANGUAGE_KEYS = ['arabic', 'english', 'spanish', 'french', 'hindi', 'portuguese_br', 'portuguese_pt'] as const;
+const SUMMARY_LANGUAGE_KEYS = [
+  'arabic',
+  'english',
+  'spanish',
+  'french',
+  'hindi',
+  'portuguese_br',
+  'portuguese_pt',
+] as const;
 
 const LANGUAGE_LABELS: Record<(typeof SUMMARY_LANGUAGE_KEYS)[number], string> = {
   arabic: 'Arabic',
@@ -365,7 +373,7 @@ async function runGenerateWeeklySummary() {
     logger.info(`Found ${documents.length} articles. Preparing to process...`);
 
     const endDate = new Date().toISOString();
-    const CHUNK_SIZE = 250;
+    const CHUNK_SIZE = 200;
     let jsonSummary = null;
 
     const formatDoc = (doc: sdk.Models.Document) => {
@@ -414,12 +422,7 @@ async function runGenerateWeeklySummary() {
 
       logger.info('Consolidating and merging all chunk summaries...');
 
-      jsonSummary = await mergeSummariesWithAi(
-        sevenDaysAgo,
-        endDate,
-        chunkSummaries,
-        ai,
-      );
+      jsonSummary = await mergeSummariesWithAi(sevenDaysAgo, endDate, chunkSummaries, ai);
       logger.info('✅ Weekly recap merged.');
     }
 
