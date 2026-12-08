@@ -50,6 +50,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ? `${baseName} (Preview)`
       : baseName;
 
+  const updateChannel =
+    process.env["APP_VARIANT"] === "development"
+      ? "development"
+      : process.env["APP_VARIANT"] === "preview"
+        ? "preview"
+        : "production";
+
   return {
     ...(config as any),
     ...config,
@@ -71,7 +78,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           const channelMetaData = {
             $: {
               "android:name": "expo.modules.updates.EXPO_UPDATES_CHANNEL",
-              "android:value": "production",
+              "android:value": updateChannel,
             },
           };
 

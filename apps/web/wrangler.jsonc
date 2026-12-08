@@ -22,15 +22,18 @@
       "bucket_name": "gamingzone-web-opennext-cache",
     },
   ],
+  "d1_databases": [
+    {
+      "binding": "NEXT_TAG_CACHE_D1",
+      "database_id": "b0085a88-f27e-4fb3-ba3e-810d035872c9",
+      "database_name": "gamingzone-tag-cache",
+    },
+  ],
   "durable_objects": {
     "bindings": [
       {
         "name": "NEXT_CACHE_DO_QUEUE",
         "class_name": "DOQueueHandler",
-      },
-      {
-        "name": "NEXT_TAG_CACHE_DO_SHARDED",
-        "class_name": "DOShardedTagCache",
       },
     ],
   },
@@ -42,6 +45,7 @@
   ],
   "observability": {
     "enabled": true,
+    "head_sampling_rate": 0.05,
   },
   "routes": [
     {

@@ -26,6 +26,7 @@ export default function GameRow({
           <Link
             key={`${game.id}-${index}`}
             href={`/games/${game.id}`}
+            prefetch={false}
             className={`group shrink-0 ${showCountdown ? "w-56" : "w-44"} rounded-2xl overflow-hidden glass-panel glass-panel-hover border border-white/10 p-3 flex flex-col gap-3 shadow-md`}
           >
             <div className="relative w-full aspect-3/4 rounded-xl overflow-hidden z-0">

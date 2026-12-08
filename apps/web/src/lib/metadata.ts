@@ -92,6 +92,12 @@ function copyToMetadata(
       locale: locale === "ar" ? "ar_EG" : "en_US",
       images: [{ url: OG_IMAGE, ...OG_IMAGE_DIMENSIONS }],
     },
+    twitter: {
+      card: "summary_large_image",
+      title: copy.title,
+      description: copy.description,
+      images: [OG_IMAGE],
+    },
   };
 }
 

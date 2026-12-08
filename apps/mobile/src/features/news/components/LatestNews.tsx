@@ -5,6 +5,7 @@ import {
   Pressable,
   RefreshControl,
   ToastAndroid,
+  useWindowDimensions,
 } from "react-native";
 import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
 import type { ListRenderItemInfo, FlashListRef } from "@shopify/flash-list";
@@ -30,11 +31,81 @@ import { getArticleSummary } from "@gaming-zone/utils";
 import type { Article, NewsItemProps, LatestNewsProps, RssFeedSource } from "../types";
 import { useScrollDirection } from "@/src/hooks/useScrollDirection";
 
-// Pagination controls are visually compact (40px / 36px circles); hitSlop
-// expands their touch targets to the 48dp Android accessibility minimum
-// without changing the layout.
-const PAGE_BUTTON_HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
-const PAGE_NUMBER_HIT_SLOP = { top: 6, bottom: 6, left: 6, right: 6 };
+interface PaginationMetrics {
+  navButtonSize: number;
+  pageButtonSize: number;
+  gap: number;
+  paddingHorizontal: number;
+  fontSize: number;
+  iconSize: number;
+  ellipsisSize: number;
+  navHitSlop: { top: number; bottom: number; left: number; right: number };
+  pageHitSlop: { top: number; bottom: number; left: number; right: number };
+}
+
+const MIN_TOUCH_TARGET = 48;
+
+function makeHitSlop(size: number) {
+  const pad = Math.max(0, Math.ceil((MIN_TOUCH_TARGET - size) / 2));
+  return { top: pad, bottom: pad, left: pad, right: pad };
+}
+
+/**
+ * Computes responsive pagination control dimensions from the current window
+ * width so touch targets stay >= 48dp via hitSlop while fitting narrow phones.
+ */
+function getPaginationMetrics(windowWidth: number): PaginationMetrics {
+  const isCompact = windowWidth < 380;
+  const isWide = windowWidth >= 600;
+
+  const navButtonSize = isCompact ? 36 : isWide ? 44 : 40;
+  const pageButtonSize = isCompact ? 32 : isWide ? 40 : 36;
+  const gap = isCompact ? 4 : isWide ? 8 : 6;
+  const paddingHorizontal = isCompact ? 8 : isWide ? 24 : 12;
+  const fontSize = isCompact ? 13 : isWide ? 15 : 14;
+  const iconSize = isCompact ? 16 : isWide ? 20 : 18;
+  const ellipsisSize = isCompact ? 14 : 16;
+
+  return {
+    navButtonSize,
+    pageButtonSize,
+    gap,
+    paddingHorizontal,
+    fontSize,
+    iconSize,
+    ellipsisSize,
+    navHitSlop: makeHitSlop(navButtonSize),
+    pageHitSlop: makeHitSlop(pageButtonSize),
+  };
+}
+
+/**
+ * Picks the largest odd page-window size (1, 3, 5, or 7) that fits within
+ * `windowWidth` in the worst-case layout (prev + 1 + ... + window + ... + last + next).
+ */
+function getMaxPageButtons(
+  metrics: PaginationMetrics,
+  windowWidth: number,
+  totalPages: number,
+): number {
+  const maxDigits = Math.max(2, String(Math.max(1, totalPages)).length);
+  const estimatedPageBtnW = Math.max(
+    metrics.pageButtonSize,
+    maxDigits * (metrics.fontSize * 0.65) + 12,
+  );
+  const ellipsisW = metrics.ellipsisSize + 4;
+  const fixedOverhead =
+    metrics.navButtonSize * 2 + metrics.pageButtonSize + estimatedPageBtnW + ellipsisW * 2;
+  const availableWidth = Math.max(0, windowWidth - metrics.paddingHorizontal * 2);
+  const rawMax = Math.floor(
+    (availableWidth - fixedOverhead - metrics.gap * 5) / (estimatedPageBtnW + metrics.gap),
+  );
+
+  if (rawMax >= 7) return 7;
+  if (rawMax >= 5) return 5;
+  if (rawMax >= 3) return 3;
+  return 1;
+}
 
 const NewsItem = memo(function NewsItem({
   item,
@@ -286,8 +357,14 @@ function LatestNews({
   const { onScroll } = useScrollDirection();
   const colors = useThemeColors();
   const bottomInset = useBottomInset();
+  const { width: windowWidth } = useWindowDimensions();
+  const paginationMetrics = useMemo(
+    () => getPaginationMetrics(windowWidth),
+    [windowWidth],
+  );
 
-  const styles = useThemeStyles((c) => ({
+  const styles = useThemeStyles(
+    (c) => ({
     container: {},
     ad: {
       alignItems: "center",
@@ -367,39 +444,41 @@ function LatestNews({
     },
     paginationContainer: {
       flexDirection: "row",
+      flexWrap: "wrap",
       justifyContent: "center",
       alignItems: "center",
       paddingVertical: 20,
+      paddingHorizontal: paginationMetrics.paddingHorizontal,
+      gap: paginationMetrics.gap,
       marginTop: 10,
       marginBottom: 20,
     },
     pageButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
+      width: paginationMetrics.navButtonSize,
+      height: paginationMetrics.navButtonSize,
+      borderRadius: paginationMetrics.navButtonSize / 2,
       backgroundColor: c.surface,
       justifyContent: "center",
       alignItems: "center",
-      marginHorizontal: 8,
     },
     disabledPageButton: {
       opacity: 0.3,
     },
     pageNumberButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      minWidth: paginationMetrics.pageButtonSize,
+      height: paginationMetrics.pageButtonSize,
+      borderRadius: paginationMetrics.pageButtonSize / 2,
+      paddingHorizontal: 6,
       backgroundColor: "transparent",
       justifyContent: "center",
       alignItems: "center",
-      marginHorizontal: 4,
     },
     activePageNumberButton: {
       backgroundColor: c.accent,
     },
     pageNumberText: {
       color: c.textMuted,
-      fontSize: 14,
+      fontSize: paginationMetrics.fontSize,
       fontWeight: "600",
     },
     activePageNumberText: {
@@ -408,10 +487,12 @@ function LatestNews({
     },
     ellipsis: {
       color: c.textMuted,
-      fontSize: 16,
-      marginHorizontal: 4,
+      fontSize: paginationMetrics.ellipsisSize,
+      paddingHorizontal: 2,
     },
-  }));
+  }),
+    [paginationMetrics],
+  );
 
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [showAds, setShowAds] = useState<boolean>(false);
@@ -570,8 +651,8 @@ function LatestNews({
       if (totalPages <= 1) return null;
 
       const pageNumbers: number[] = [];
-      const maxButtons = 5;
-      let startPage = Math.max(1, currentPage - 2);
+      const maxButtons = getMaxPageButtons(paginationMetrics, windowWidth, totalPages);
+      let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
       const endPage = Math.min(totalPages, startPage + maxButtons - 1);
 
       if (endPage - startPage + 1 < maxButtons) {
@@ -590,14 +671,14 @@ function LatestNews({
             disabled={currentPage === 1}
             style={[styles.pageButton, currentPage === 1 && styles.disabledPageButton]}
             onPress={() => handlePageChange(currentPage - 1)}
-            hitSlop={PAGE_BUTTON_HIT_SLOP}
+            hitSlop={paginationMetrics.navHitSlop}
             accessibilityRole="button"
             accessibilityLabel={t("common.previous")}
           >
             {isRtl ? (
-              <ChevronRight size={18} color={colors.text} />
+              <ChevronRight size={paginationMetrics.iconSize} color={colors.text} />
             ) : (
-              <ChevronLeft size={18} color={colors.text} />
+              <ChevronLeft size={paginationMetrics.iconSize} color={colors.text} />
             )}
           </Pressable>
 
@@ -609,10 +690,11 @@ function LatestNews({
                   currentPage === 1 && styles.activePageNumberButton,
                 ]}
                 onPress={() => handlePageChange(1)}
-                hitSlop={PAGE_NUMBER_HIT_SLOP}
+                hitSlop={paginationMetrics.pageHitSlop}
                 accessibilityRole="button"
               >
                 <CustomText
+                  numberOfLines={1}
                   style={[
                     styles.pageNumberText,
                     currentPage === 1 && styles.activePageNumberText,
@@ -633,10 +715,11 @@ function LatestNews({
                 currentPage === page && styles.activePageNumberButton,
               ]}
               onPress={() => handlePageChange(page)}
-              hitSlop={PAGE_NUMBER_HIT_SLOP}
+              hitSlop={paginationMetrics.pageHitSlop}
               accessibilityRole="button"
             >
               <CustomText
+                numberOfLines={1}
                 style={[
                   styles.pageNumberText,
                   currentPage === page && styles.activePageNumberText,
@@ -658,10 +741,11 @@ function LatestNews({
                   currentPage === totalPages && styles.activePageNumberButton,
                 ]}
                 onPress={() => handlePageChange(totalPages)}
-                hitSlop={PAGE_NUMBER_HIT_SLOP}
+                hitSlop={paginationMetrics.pageHitSlop}
                 accessibilityRole="button"
               >
                 <CustomText
+                  numberOfLines={1}
                   style={[
                     styles.pageNumberText,
                     currentPage === totalPages && styles.activePageNumberText,
@@ -680,14 +764,14 @@ function LatestNews({
               currentPage === totalPages && styles.disabledPageButton,
             ]}
             onPress={() => handlePageChange(currentPage + 1)}
-            hitSlop={PAGE_BUTTON_HIT_SLOP}
+            hitSlop={paginationMetrics.navHitSlop}
             accessibilityRole="button"
             accessibilityLabel={t("common.next")}
           >
             {isRtl ? (
-              <ChevronLeft size={18} color={colors.text} />
+              <ChevronLeft size={paginationMetrics.iconSize} color={colors.text} />
             ) : (
-              <ChevronRight size={18} color={colors.text} />
+              <ChevronRight size={paginationMetrics.iconSize} color={colors.text} />
             )}
           </Pressable>
         </View>
@@ -714,6 +798,8 @@ function LatestNews({
     handlePageChange,
     styles,
     colors.text,
+    paginationMetrics,
+    windowWidth,
   ]);
 
   const onRefresh = useCallback(async (): Promise<void> => {

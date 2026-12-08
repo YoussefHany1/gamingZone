@@ -68,6 +68,7 @@ export default function FreeGamesRow({ games, title }: FreeGamesRowProps) {
                 {fg.type === "current" && (
                   <Link
                     href={fg.url || "#"}
+                    prefetch={false}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-1.5 py-2 mt-2 bg-linear-to-br from-[#9CB4DD] to-secondary-blue rounded-xl shadow-md transition-all active:scale-95 hover:opacity-90"

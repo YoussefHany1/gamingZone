@@ -14,8 +14,6 @@
     "type-check": "tsc --noEmit",
     "test": "vitest run src",
     "check:models": "tsx scripts/check-shared-models.ts",
-    "eas-build-pre-install": "bash ./scripts/inject-google-services.sh",
-    "eas-build-post-install": "bash ./scripts/inject-google-services.sh",
     "postinstall": "node ./scripts/apply-patches.cjs",
     "check:theme": "tsx scripts/check-theme.ts"
   },

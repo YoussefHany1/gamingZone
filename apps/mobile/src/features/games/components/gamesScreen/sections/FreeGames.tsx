@@ -37,8 +37,9 @@ const ESTIMATED_CARD_WIDTH = 185;
  * - its error branch is the plain `!!error` coercion, same effective
  *   semantics as the family-A rails at runtime;
  * - the data list has no third loading guard and CELL snapshots at the
- *   constant `ESTIMATED_CARD_WIDTH` on the native ScrollView (no gesture
- *   scroll component);
+ *   constant `ESTIMATED_CARD_WIDTH`; it uses the gesture-handler scroll
+ *   component so its horizontal swipe is not stolen by the parent
+ *   swipeable tab pager;
  * - the bell button rides in the header row via `headerTrailing`.
  *
  * The notification toasts remain Android-only (docs/known-gaps.md §1).
@@ -167,6 +168,7 @@ function FreeGames(): React.ReactElement {
       skeletonMode="inline"
       pendingWhen="missingPayload"
       horizontal
+      useGestureScroll
       snapToInterval={ESTIMATED_CARD_WIDTH}
       headerTrailing={
         <Pressable

@@ -273,6 +273,7 @@ export default function GamesPageView(props: GamesPageViewProps) {
                     <Link
                       key={game.id}
                       href={`/games/${game.id}`}
+                      prefetch={false}
                       className="group flex flex-col rounded-2xl overflow-hidden glass-panel glass-panel-hover border border-white/10 relative p-3 gap-3 shadow-md"
                     >
                       <div className="relative w-full aspect-3/4 rounded-xl overflow-hidden">
@@ -360,6 +361,7 @@ export default function GamesPageView(props: GamesPageViewProps) {
                   <Link
                     key={game.id}
                     href={`/games/${game.id}`}
+                    prefetch={false}
                     className="group shrink-0 w-44 rounded-2xl overflow-hidden glass-panel glass-panel-hover border border-white/10 p-3 flex flex-col gap-3 shadow-md"
                   >
                     <div className="relative w-full aspect-3/4 rounded-xl overflow-hidden">
@@ -416,6 +418,7 @@ export default function GamesPageView(props: GamesPageViewProps) {
                     <Link
                       key={game.id}
                       href={`/games/${game.id}`}
+                      prefetch={false}
                       className="group flex gap-3 p-3 rounded-2xl glass-panel glass-panel-hover border border-white/10 shadow-sm"
                     >
                       <div className="relative w-16 h-20 rounded-lg overflow-hidden shrink-0">
@@ -450,6 +453,7 @@ export default function GamesPageView(props: GamesPageViewProps) {
                     <Link
                       key={game.id}
                       href={`/games/${game.id}`}
+                      prefetch={false}
                       className="group flex gap-3 p-3 rounded-2xl glass-panel glass-panel-hover border border-white/10 shadow-sm"
                     >
                       <div className="relative w-16 h-20 rounded-lg overflow-hidden shrink-0">

@@ -29,7 +29,8 @@ web-build/
 serviceAccountKey.json
 *serviceAccountKey.json
 gaming-zone-ca485-*.json
-google-services.json
+# google-services.json is intentionally uploaded to EAS (app.json references it)
+# instead of being injected from the GOOGLE_SERVICES_JSON_BASE64 secret.
 
 # ملفات Android و iOS (يجب تجاهلها بالكامل لأن المشروع يعتمد على Expo Prebuild - CNG)
 android/

@@ -22,6 +22,7 @@ export default function GameSeries({ seriesGames, t }: GameSeriesProps) {
             <Link
               key={g.id}
               href={`/games/${g.id}`}
+              prefetch={false}
               className="shrink-0 w-32 group space-y-2 block"
             >
               <div className="relative w-full aspect-3/4 rounded-xl overflow-hidden border border-white/5 bg-white/5 transition-transform duration-300 group-hover:-translate-y-1">

@@ -50,14 +50,65 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
-      // NOTE: deliberately no Cache-Control override for /:locale(ar|en)/:path*.
-      // Vercel derives s-maxage/stale-while-revalidate from each segment's
-      // `revalidate` export, and invalidates that CDN entry on revalidatePath().
-      // Setting Cache-Control here created a second TTL the ISR store could not
-      // reach, so on-demand revalidation was invisible until it lapsed — and the
-      // matcher also swept /:locale/auth/*, /:locale/profile and /:locale/chat
-      // into a public, s-maxage=600 cache despite the "excludes auth routes"
-      // comment above. Route-level cache config lives in the page segments.
+      // Public HTML pages: six-figure crawler traffic makes per-request renders
+      // CPU-bound, so let the edge hold each page for 15 minutes and serve it
+      // stale for up to a minute while revalidating. Private/auth surfaces are
+      // excluded here and forced to no-store in the rules below.
+      {
+        source: "/:locale(en|ar)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, s-maxage=900, stale-while-revalidate=60",
+          },
+        ],
+      },
+      {
+        source:
+          "/:locale(en|ar)/:path((?!auth/|auth$|profile/|profile$|chat/|chat$).*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, s-maxage=900, stale-while-revalidate=60",
+          },
+        ],
+      },
+      {
+        source: "/:locale(en|ar)/auth/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-cache, no-store, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/:locale(en|ar)/profile/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-cache, no-store, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/:locale(en|ar)/chat/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-cache, no-store, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-cache, no-store, max-age=0, must-revalidate",
+          },
+        ],
+      },
       // Static Next.js assets are content-hashed — safe to cache forever
       {
         source: "/_next/static/(.*)",

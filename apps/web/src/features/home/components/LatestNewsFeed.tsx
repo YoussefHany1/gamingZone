@@ -103,6 +103,7 @@ const LatestNewsFeed = React.memo(function LatestNewsFeed({
 
                   <Link
                     href={articlePath(art)}
+                    prefetch={false}
                     className="flex items-center justify-center gap-1.5 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 rounded-xl text-xs font-bold text-white transition-all duration-300"
                   >
                     <span>{t("news.details.readFullArticle")}</span>

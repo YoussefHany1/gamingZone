@@ -199,7 +199,7 @@ export default function NewsListClient({
               const summary = getArticleSummary(art, locale) || art.description;
 
               return (
-                <Link href={articlePath(art)} key={art.$id}>
+                <Link href={articlePath(art)} key={art.$id} prefetch={false}>
                   <Card
                     hoverEffect
                     dir={artLang === "ar" ? "rtl" : "ltr"}

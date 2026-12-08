@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "versionCode": 78,
-      "runtimeVersion": "1.0.9",
+      "runtimeVersion": { "policy": "fingerprint" },
       "userInterfaceStyle": "automatic",
       "package": "com.yh.gamingzone",
       "googleServicesFile": "./google-services.json",
@@ -92,7 +92,7 @@
     "ios": {
       "supportsTablet": true,
       "runtimeVersion": {
-        "policy": "appVersion"
+        "policy": "fingerprint"
       },
       "associatedDomains": ["applinks:gz1.games"]
     },

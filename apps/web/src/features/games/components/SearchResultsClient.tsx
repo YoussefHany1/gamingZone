@@ -141,6 +141,7 @@ export default function SearchResultsClient({
                 <Link
                   key={game.id}
                   href={`/games/${game.id}`}
+                  prefetch={false}
                   className="group flex flex-col rounded-2xl overflow-hidden glass-panel glass-panel-hover border border-white/10 relative p-3 gap-3 shadow-md"
                 >
                   <div className="relative w-full aspect-3/4 rounded-xl overflow-hidden">
