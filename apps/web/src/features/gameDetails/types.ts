@@ -1,7 +1,6 @@
 import React from "react";
 
 import type {
-  GameData,
   PcRequirements,
   Website,
   CollectionGame,
@@ -29,8 +28,36 @@ export interface GameStoreInfo extends Website {
   bg: string;
 }
 
+export interface GameBriefView {
+  id: number;
+  name: string;
+  cover?: { image_id?: string };
+}
+
+export interface GameDetailsView {
+  id: number;
+  name: string;
+  summary?: string;
+  cover?: { image_id?: string };
+  total_rating_count?: number;
+  release_dates?: { human?: string }[];
+  platforms?: { name: string; abbreviation?: string }[];
+  genres?: { id: number; name: string }[];
+  game_modes?: { id: number; name: string }[];
+  involved_companies?: {
+    developer: boolean;
+    publisher: boolean;
+    company: { name: string };
+  }[];
+  game_engines?: { name: string }[];
+  videos?: { video_id: string; name?: string }[];
+  screenshots?: { image_id: string }[];
+  collections?: { games?: GameBriefView[] }[];
+  similar_games?: GameBriefView[];
+}
+
 export interface GameDetailsClientProps {
-  game: GameData;
+  game: GameDetailsView;
   pcSpecs: PcRequirements | null;
   rating: number;
   playTime: {
@@ -52,7 +79,7 @@ export interface GameDetailsClientProps {
 export interface GameHeroProps {
   t: TranslateFn;
   lang: string;
-  game: GameData;
+  game: GameDetailsView;
   coverUrl: string;
   rating: number;
   activeAgeRating: AgeRatingInfo | undefined;
@@ -118,7 +145,7 @@ export interface GameSimilarProps {
 export interface GameSpecificationsProps {
   t: TranslateFn;
   lang: string;
-  game: GameData;
+  game: GameDetailsView;
 }
 
 export interface GamePlayTimeProps {

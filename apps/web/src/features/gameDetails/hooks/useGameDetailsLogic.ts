@@ -13,9 +13,9 @@ import {
   serverTimestamp,
   deleteField,
 } from "firebase/firestore";
-import { GameData } from "../types";
+import { GameDetailsView } from "../types";
 
-export function useGameDetailsLogic(game: GameData, isRtl: boolean) {
+export function useGameDetailsLogic(game: GameDetailsView, isRtl: boolean) {
   const user = useAuthStore((s) => s.user);
   const lang = useLangStore((s) => s.lang);
   const [activeScreenshotIdx, setActiveScreenshotIdx] = useState<number | null>(null);

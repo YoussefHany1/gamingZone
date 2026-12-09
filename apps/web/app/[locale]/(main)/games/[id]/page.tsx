@@ -1,6 +1,11 @@
 import Link from "@/components/Link";
 import { Metadata } from "next";
+import type { GameData } from "@gaming-zone/core";
 import GameDetailsClient from "@/features/gameDetails/components/GameDetailsClient";
+import type {
+  GameBriefView,
+  GameDetailsView,
+} from "@/features/gameDetails/types";
 import {
   fetchGameDetails,
   fetchPcRequirements,
@@ -37,15 +42,74 @@ import { absoluteUrl, serializeJsonLd } from "@/lib/structuredData";
 // the same TTL, so a regeneration reads the backend at most once per entry.
 export const revalidate = 604800;
 
-const PRERENDERED_GAME_LIMIT = 12;
+const PRERENDERED_GAME_LIMIT = 60;
+
+const PRERENDERED_LISTS = [
+  "popular",
+  "top-rated",
+  "recently-released",
+  "steam-top-sellers",
+  "trending-mobile",
+] as const;
+
+function toGameBriefView(game: {
+  id: number;
+  name: string;
+  cover?: { image_id?: string };
+}): GameBriefView {
+  return {
+    id: game.id,
+    name: game.name,
+    cover: game.cover?.image_id ? { image_id: game.cover.image_id } : undefined,
+  };
+}
+
+function toGameDetailsView(game: GameData): GameDetailsView {
+  return {
+    id: game.id,
+    name: game.name,
+    summary: game.summary,
+    cover: game.cover?.image_id ? { image_id: game.cover.image_id } : undefined,
+    total_rating_count: game.total_rating_count,
+    release_dates: game.release_dates
+      ?.slice(0, 1)
+      .map(({ human }) => ({ human })),
+    platforms: game.platforms
+      ?.slice(0, 4)
+      .map(({ name, abbreviation }) => ({ name, abbreviation })),
+    genres: game.genres?.map(({ id, name }) => ({ id, name })),
+    game_modes: game.game_modes?.map(({ id, name }) => ({ id, name })),
+    involved_companies: game.involved_companies?.map(
+      ({ developer, publisher, company }) => ({
+        developer,
+        publisher,
+        company: { name: company.name },
+      }),
+    ),
+    game_engines: game.game_engines?.map(({ name }) => ({ name })),
+    videos: game.videos
+      ?.slice(0, 3)
+      .map(({ video_id, name }) => ({ video_id, name })),
+    screenshots: game.screenshots
+      ?.slice(0, 12)
+      .map(({ image_id }) => ({ image_id })),
+    collections: game.collections?.slice(0, 1).map((collection) => ({
+      games: collection.games?.map(toGameBriefView),
+    })),
+    similar_games: game.similar_games?.slice(0, 6).map(toGameBriefView),
+  };
+}
 
 export async function generateStaticParams() {
   try {
-    const popular = await fetchGamesList("popular");
-    const ids = [...new Set(popular.map((g) => g.id.toString()))].slice(
-      0,
-      PRERENDERED_GAME_LIMIT,
+    const lists = await Promise.all(
+      PRERENDERED_LISTS.map((endpoint) => fetchGamesList(endpoint)),
     );
+    const ids = [
+      ...new Set(
+        lists.flatMap((games) => games.map((g) => g.id.toString())),
+      ),
+    ].slice(0, PRERENDERED_GAME_LIMIT);
     return ids.map((id) => ({ id }));
   } catch (error) {
     // Swallowing this degrades every game page to a cold dynamic render, so an
@@ -159,6 +223,7 @@ export default async function GameDetailsPage(props: {
   // PC requirements (PCGamingWiki primary, Steam fallback — resolved by the
   // backend and cached like the game details payload).
   const pcSpecs = await fetchPcRequirements(id);
+  const gameView = toGameDetailsView(game);
 
   // Age rating info
   const esrbRating = game.age_ratings?.find((r) => r.organization === 2);
@@ -207,7 +272,7 @@ export default async function GameDetailsPage(props: {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <GameDetailsClient
-        game={game}
+        game={gameView}
         pcSpecs={pcSpecs}
         rating={rating}
         playTime={playTime}
