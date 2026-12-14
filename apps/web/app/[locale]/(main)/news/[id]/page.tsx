@@ -1,6 +1,5 @@
-import Link from "@/components/Link";
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import {
@@ -17,9 +16,9 @@ import {
   articlePath,
   articleSlug,
   canonicalArticleLocale,
+  decodeArticleSegment,
   resolveArticleId,
 } from "@/features/news/lib/articleSlug";
-import { getTranslations } from "@/i18n/server";
 import {
   createCanonicalAlternates,
   createLocalizedAlternates,
@@ -205,28 +204,16 @@ export default async function NewsDetailsOrCategoryPage(props: {
   const art = articleId ? await getArticle(articleId) : null;
 
   if (!art) {
-    const t = getTranslations(locale);
-
-    return (
-      <div className="w-full flex flex-col text-white">
-        <main className="grow flex flex-col justify-center items-center gap-4 py-20 text-center">
-          <h2 className="text-xl font-bold text-gray-300">
-            {t("auth.errors.general")}
-          </h2>
-          <Link
-            href="/news"
-            className="px-5 py-2.5 bg-light-blue rounded-xl text-sm font-semibold"
-          >
-            {t("news.backToNews")}
-          </Link>
-        </main>
-      </div>
-    );
+    notFound();
   }
 
   const canonicalSlug = articleSlug(art);
-  if (id !== canonicalSlug) {
-    redirect(`/${locale}/news/${canonicalSlug}`);
+  // The segment arrives percent-encoded while articleSlug() is decoded UTF-8, so
+  // compare the decoded form. Otherwise a title with any non-ASCII character
+  // never matches its own canonical slug and redirects to itself forever.
+  if (decodeArticleSegment(id) !== canonicalSlug) {
+    // Encode the target so the Location header stays ASCII-only.
+    redirect(`/${locale}/news/${encodeURIComponent(canonicalSlug)}`);
   }
 
   let sourceImage = undefined;

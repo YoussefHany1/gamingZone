@@ -33,6 +33,27 @@ export function resolveArticleId(segment: string): string | null {
   return segment.match(/-([a-fA-F0-9]{36})$/)?.[1] ?? null;
 }
 
+/**
+ * Next.js hands a dynamic-segment param to server components still
+ * percent-encoded ("pok%C3%A9mon-...", "...%D8%A3%D8%B3..."), while every slug
+ * this module produces is plain decoded UTF-8. Decode (and NFC-normalize) the
+ * incoming segment before comparing it with a canonical slug. Without this, any
+ * title with a non-ASCII character (an accented English title, every Arabic
+ * headline) never equals its own canonical slug, so the page redirects to
+ * itself forever (ERR_TOO_MANY_REDIRECTS).
+ */
+export function decodeArticleSegment(segment: string): string {
+  let decoded = segment;
+  try {
+    decoded = decodeURIComponent(segment);
+  } catch {
+    // Malformed escape (e.g. a stray "%"): keep the raw segment. The caller's
+    // comparison then redirects once to the canonical, encoded path, which
+    // resolves on the next request instead of looping.
+  }
+  return decoded.normalize("NFC");
+}
+
 export function canonicalArticleLocale(article: Article): ArticleLocale {
   const language = (article.language ?? "").split(/[-_]/)[0].toLowerCase();
   return language === "ar" ? "ar" : "en";

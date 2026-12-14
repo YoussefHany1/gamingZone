@@ -102,7 +102,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
 
       newsEntries.set(art.$id, {
-        url: localizedUrl(canonicalArticleLocale(art), articlePath(art)),
+        // Percent-encode the path: article slugs are raw UTF-8 (an Arabic headline
+        // in /ar/news/<slug>) and the sitemap spec wants an escaped URL. Slugs are
+        // letters, digits and hyphens only, so there is no "%" to double-encode.
+        url: encodeURI(localizedUrl(canonicalArticleLocale(art), articlePath(art))),
         ...(lastModified &&
           !Number.isNaN(lastModified.getTime()) && { lastModified }),
         changeFrequency: "never",

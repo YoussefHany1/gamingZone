@@ -311,6 +311,15 @@ export const fetchNews = cache(
  */
 const ARTICLE_ID_PATTERN = /^[a-fA-F0-9]{36}$/;
 
+// Appwrite answers a lookup for a document that does not exist with an
+// AppwriteException carrying code 404 and type "document_not_found". Anything
+// else reaching the catch below (Appwrite paused or unreachable, auth, network)
+// is an upstream failure, not a missing article.
+function isMissingDocument(error: unknown): boolean {
+  const e = error as { code?: number; type?: string } | null | undefined;
+  return e?.code === 404 || e?.type === "document_not_found";
+}
+
 export const getArticle = cache(
   async (rawId: string): Promise<Article | null> => {
     const id = rawId.trim();
@@ -321,15 +330,27 @@ export const getArticle = cache(
 
     return unstable_cache(
       async () => {
-        try {
-          const DATABASE_ID = getDatabaseId();
+        const DATABASE_ID = getDatabaseId();
 
-          if (!DATABASE_ID) return null;
+        // A missing database id is a broken deployment, not a missing article.
+        // Returning null here would turn every article URL into a 404.
+        if (!DATABASE_ID) {
+          throw new Error(
+            "getArticle: Appwrite database id is not configured, so a lookup " +
+              "cannot tell a missing document from a broken deployment.",
+          );
+        }
+
+        try {
           const doc = await databases.getDocument(DATABASE_ID, "articles", id);
           return parseAppwriteDocument<Article>(doc);
         } catch (error) {
           console.error("Error fetching article in cached fetcher:", error);
-          return null;
+          // Only a document that genuinely does not exist is a 404. Anything
+          // else must surface as a 5xx so the route is retried, not read as a
+          // deleted page.
+          if (isMissingDocument(error)) return null;
+          throw error;
         }
       },
       [CACHE_VERSION, "article", id],
