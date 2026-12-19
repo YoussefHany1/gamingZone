@@ -174,7 +174,7 @@ const LoginScreen: React.FC<AuthScreenProps<"Login">> = memo(({ navigation }) =>
                 />
 
                 <AuthGuestButton
-                  label={t("auth.guest") || "Continue as Guest"}
+                  label={t("auth.guest")}
                   onPress={handleAnonymousLogin}
                   disabled={isLoading}
                   accessibilityHint={t("auth.a11y.guestHint")}

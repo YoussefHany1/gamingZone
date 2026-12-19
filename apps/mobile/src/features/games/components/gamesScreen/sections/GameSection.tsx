@@ -7,6 +7,7 @@ import SectionTitle from "@/src/components/SectionTitle";
 import ErrorState from "@/src/components/ErrorState";
 import { GestureScrollView } from "@/src/components/GestureScrollView";
 import { useTranslation } from "react-i18next";
+import type { CacheErrorKind } from "@/src/hooks/useCachedData";
 
 type SkeletonPayload = { id: number };
 
@@ -80,6 +81,9 @@ export type GameSectionProps<T> = {
   games: T[] | null;
   isLoading: boolean;
   error: Error | null;
+  errorKind?: CacheErrorKind;
+  onRetry?: () => void;
+  retrying?: boolean;
   /** Card renderer; replaces FlashList's renderItem callback shape. */
   renderCard: (item: T, index: number) => React.ReactElement;
   /** Skeleton component factory, used by every `skeletonMode`. */
@@ -114,6 +118,9 @@ function GameSection<T extends { id: string | number }>({
   games,
   isLoading,
   error,
+  errorKind = "none",
+  onRetry,
+  retrying = false,
   renderCard,
   renderSkeletonItem,
   skeletonMode = "list",
@@ -157,10 +164,12 @@ function GameSection<T extends { id: string | number }>({
       ? Array.isArray(games)
       : Array.isArray(gamesShowable);
 
+  const hasError = !!error || (errorKind !== "none" && gamesShowable.length === 0);
+
   const showList =
     errorMode === "none"
-      ? !error && payloadInShape && !isLoading
-      : !error && payloadInShape && (!skeletonPending || showListWhilePending);
+      ? !hasError && payloadInShape && !isLoading
+      : !hasError && payloadInShape && (!skeletonPending || showListWhilePending);
 
   // Skeleton placeholders — hoisted once instead of rebuilt inline per
   // render (what the legacy did in some sections and not others).
@@ -179,7 +188,11 @@ function GameSection<T extends { id: string | number }>({
   const emptyListMessage =
     emptyState === "noResults"
       ? t("games.list.noResults", "No games found")
-      : t("games.list.serverError");
+      : errorKind === "offline"
+        ? t("common.noInternet")
+        : t("games.list.serverError");
+
+  const errorMessage = errorKind === "offline" ? t("common.noInternet") : t("games.list.serverError");
 
   // Conditional spreads instead of `undefined` values: with
   // `exactOptionalPropertyTypes`, an optional prop must not receive an
@@ -201,10 +214,15 @@ function GameSection<T extends { id: string | number }>({
   if (skeletonMode === "wholeSection") {
     if (skeletonPending) return renderSkeletonItem();
 
-    if (errorMode === "errorWhenEmpty" && !!error && gamesShowable.length === 0) {
+    if (errorMode === "errorWhenEmpty" && hasError && gamesShowable.length === 0) {
       return (
         <View style={styles.errorContainer}>
-          <ErrorState message={t("games.list.serverError")} />
+          <ErrorState
+            message={errorMessage}
+            {...(onRetry ? { onRetry } : {})}
+            retrying={retrying}
+            showContactButton={errorKind !== "offline"}
+          />
         </View>
       );
     }
@@ -229,7 +247,12 @@ function GameSection<T extends { id: string | number }>({
           {...listProps}
           ListEmptyComponent={
             <View style={styles.errorContainer}>
-              <ErrorState message={emptyListMessage} />
+              <ErrorState
+                message={emptyListMessage}
+                {...(onRetry ? { onRetry } : {})}
+                retrying={retrying}
+                showContactButton={errorKind !== "offline"}
+              />
             </View>
           }
         />
@@ -275,9 +298,14 @@ function GameSection<T extends { id: string | number }>({
         />
       )}
 
-      {errorMode === "error" && (!!error || !Array.isArray(gamesShowable)) && (
+      {errorMode === "error" && (hasError || !Array.isArray(gamesShowable)) && (
         <View style={styles.errorContainer}>
-          <ErrorState message={t("games.list.serverError")} />
+          <ErrorState
+            message={errorMessage}
+            {...(onRetry ? { onRetry } : {})}
+            retrying={retrying}
+            showContactButton={errorKind !== "offline"}
+          />
         </View>
       )}
 
@@ -291,7 +319,12 @@ function GameSection<T extends { id: string | number }>({
           ListEmptyComponent={
             emptyState !== "none" ? (
               <View style={styles.errorContainer}>
-                <ErrorState message={emptyListMessage} />
+                <ErrorState
+                  message={emptyListMessage}
+                  {...(onRetry ? { onRetry } : {})}
+                  retrying={retrying}
+                  showContactButton={errorKind !== "offline"}
+                />
               </View>
             ) : undefined
           }

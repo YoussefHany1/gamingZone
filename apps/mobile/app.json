@@ -31,6 +31,116 @@
               "scheme": "https",
               "host": "gz1.games",
               "pathPrefix": "/lists"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/u"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/en/news"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/en/lists"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/en/u"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/ar/news"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/ar/lists"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/ar/u"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/es/news"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/es/lists"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/es/u"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/fr/news"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/fr/lists"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/fr/u"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/hi/news"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/hi/lists"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/hi/u"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/pt-BR/news"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/pt-BR/lists"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/pt-BR/u"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/pt-PT/news"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/pt-PT/lists"
+            },
+            {
+              "scheme": "https",
+              "host": "gz1.games",
+              "pathPrefix": "/pt-PT/u"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]
@@ -82,7 +192,6 @@
         }
       ],
       "./plugins/withR8Optimization.cjs",
-      "./plugins/withAbiSplitsDisabled.cjs",
       "./plugins/withBroadcastFinishGuard.cjs",
       "./plugins/withDevAppIdentity.cjs"
     ],

@@ -9,6 +9,7 @@
  * Prices are fetched at runtime and are never persisted.
  */
 import apiClient from "./client";
+import { logger } from "@/src/lib/logger";
 import type { StorePrice, Website } from "@/src/features/games/types";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -69,7 +70,8 @@ export async function fetchGooglePlayPrice(
       isOnSale: false,
       url: playWebsite.url,
     };
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[googlePlayApi] fetchGooglePlayPrice failed", error);
     return null;
   }
 }

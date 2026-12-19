@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState, memo } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useRef, memo } from "react";
 import CustomText from "@/src/components/CustomText";
 import type { LayoutChangeEvent } from "react-native";
 import { View, Pressable, Platform, ToastAndroid } from "react-native";
@@ -12,6 +12,7 @@ import * as Notifications from "expo-notifications";
 import { Bell, BellOff, Newspaper } from "lucide-react-native";
 import auth from "@react-native-firebase/auth";
 import Loading from "@/src/Loading";
+import ErrorState from "@/src/components/ErrorState";
 import { databases } from "@/src/lib/appwrite";
 import { Query } from "react-native-appwrite";
 import { useTranslation } from "react-i18next";
@@ -131,7 +132,11 @@ const showSummaryNotification = async (title: string, body: string): Promise<voi
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-const WeeklySummary = memo(function WeeklySummary() {
+type WeeklySummaryProps = {
+  refreshToken?: number | undefined;
+};
+
+const WeeklySummary = memo(function WeeklySummary({ refreshToken = 0 }: WeeklySummaryProps) {
   const { t, i18n } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [contentHeight, setContentHeight] = useState(0);
@@ -147,6 +152,10 @@ const WeeklySummary = memo(function WeeklySummary() {
       padding: 16,
       borderWidth: 1,
       borderColor: c.border,
+    },
+    errorCard: {
+      minHeight: 180,
+      justifyContent: "center",
     },
     headerContainer: {
       flexDirection: "row",
@@ -219,12 +228,29 @@ const WeeklySummary = memo(function WeeklySummary() {
     height: animatedHeight.value,
   }));
 
-  const { data: summaryDoc, isLoading } = useCachedData<WeeklySummaryDoc | null>(
+  const {
+    data: summaryDoc,
+    isLoading,
+    error,
+    errorKind,
+    isRefetching,
+    refetch,
+  } = useCachedData<WeeklySummaryDoc | null>(
     CACHE_KEY,
     fetchWeeklySummary,
     [],
     SUMMARY_TTL_MS,
   );
+
+  // Pull-to-refresh: force past TTL on refreshToken change
+  const isFirstToken = useRef(true);
+  useEffect(() => {
+    if (isFirstToken.current) {
+      isFirstToken.current = false;
+      return;
+    }
+    refetch(true);
+  }, [refreshToken, refetch]);
 
   // Weekly-recap notification opt-in, shared with the Settings screen via the
   // same Firestore-backed preference and FCM topic subscription.
@@ -286,6 +312,20 @@ const WeeklySummary = memo(function WeeklySummary() {
   const handleToggleExpand = useCallback(() => setExpanded((prev) => !prev), []);
 
   if (isLoading && !summaryDoc) return <Loading />;
+
+  if ((error || errorKind !== "none") && !summaryDoc) {
+    return (
+      <View style={[styles.card, styles.errorCard]}>
+        <ErrorState
+          message={errorKind === "offline" ? t("common.noInternet") : t("news.fetchError")}
+          onRetry={() => refetch(true)}
+          retrying={isRefetching}
+          showContactButton={errorKind !== "offline"}
+        />
+      </View>
+    );
+  }
+
   if (!summaryDoc) return null;
 
   const content = getArticleSummary(summaryDoc, i18n.language);

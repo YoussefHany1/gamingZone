@@ -1,6 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  FlatList,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -8,6 +7,7 @@ import {
   Pressable,
   View,
 } from "react-native";
+import { FlashList, type ListRenderItemInfo } from "@shopify/flash-list";
 import { useTranslation } from "react-i18next";
 import { Check, Search, X } from "lucide-react-native";
 import { useThemeColors } from "@/src/hooks/useTheme";
@@ -121,38 +121,43 @@ const HardwarePickerModal: React.FC<HardwarePickerModalProps> = ({
     closeBtn: { padding: 4 },
   }));
 
-  const renderRow = ({ item }: { item: PickerRow }) => {
-    const selected = item.id === selectedId;
-    const vram = (item as PcGpu).vramGb;
-    return (
-      <Pressable
-        style={({ pressed }) => [
-          styles.row,
-          selected && styles.rowActive,
-          pressed && { opacity: 0.85 },
-        ]}
-        onPress={() => {
-          onSelect(item.id);
-          onClose();
-        }}
-        android_ripple={{ color: "rgba(128,128,128,0.25)", borderless: false }}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-      >
-        <View style={styles.rowTextWrap}>
-          <CustomText style={styles.rowText} numberOfLines={1}>
-            {item.label}
-          </CustomText>
-          {kind === "gpu" && vram !== undefined && (
-            <CustomText style={styles.rowSub}>
-              {t("pcSpecs.picker.vram", { vram })}
+  const keyExtractor = useCallback((item: PickerRow) => item.id, []);
+
+  const renderRow = useCallback(
+    ({ item }: ListRenderItemInfo<PickerRow>) => {
+      const selected = item.id === selectedId;
+      const vram = (item as PcGpu).vramGb;
+      return (
+        <Pressable
+          style={({ pressed }) => [
+            styles.row,
+            selected && styles.rowActive,
+            pressed && { opacity: 0.85 },
+          ]}
+          onPress={() => {
+            onSelect(item.id);
+            onClose();
+          }}
+          android_ripple={{ color: "rgba(128,128,128,0.25)", borderless: false }}
+          accessibilityRole="button"
+          accessibilityState={{ selected }}
+        >
+          <View style={styles.rowTextWrap}>
+            <CustomText style={styles.rowText} numberOfLines={1}>
+              {item.label}
             </CustomText>
-          )}
-        </View>
-        {selected && <Check size={18} color={colors.accentText} />}
-      </Pressable>
-    );
-  };
+            {kind === "gpu" && vram !== undefined && (
+              <CustomText style={styles.rowSub}>
+                {t("pcSpecs.picker.vram", { vram })}
+              </CustomText>
+            )}
+          </View>
+          {selected && <Check size={18} color={colors.accentText} />}
+        </Pressable>
+      );
+    },
+    [colors.accentText, kind, onClose, onSelect, selectedId, styles, t],
+  );
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -196,9 +201,9 @@ const HardwarePickerModal: React.FC<HardwarePickerModalProps> = ({
             />
           </View>
 
-          <FlatList
+          <FlashList
             data={results}
-            keyExtractor={(item) => item.id}
+            keyExtractor={keyExtractor}
             renderItem={renderRow}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.list}

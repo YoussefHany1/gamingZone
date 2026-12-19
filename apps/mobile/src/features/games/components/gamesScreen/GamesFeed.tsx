@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useMemo } from "react";
+import React, { memo, useCallback, useMemo, useRef } from "react";
 import { StyleSheet } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import AdSlot from "@/src/components/AdSlot";
@@ -86,10 +86,20 @@ const GamesFeed: React.FC<GamesFeedProps> = ({ onScroll }) => {
   const recommendedState = useRecommendedGames();
   const { platform, loading: platformLoading } = useUserPlatform();
 
+  // Keep the latest state in a ref so renderFeedItem does not depend on the
+  // wrapper object identity (a new object every render). This prevents
+  // FlashList from recreating renderItem — and rerendering every row — when
+  // recommendation values change.
+  const recommendedStateRef = useRef(recommendedState);
+  recommendedStateRef.current = recommendedState;
+
+  const showRecommended =
+    recommendedState.libraryReady && recommendedState.hasLibraryGames;
+
   const feedItems = useMemo<FeedItemConfig[]>(() => {
     const discovery: FeedItemConfig[] = [];
 
-    if (recommendedState.libraryReady && recommendedState.hasLibraryGames) {
+    if (showRecommended) {
       discovery.push({ id: "recommended", type: "COMPONENT" });
     }
     if (!platformLoading && platform) {
@@ -99,7 +109,7 @@ const GamesFeed: React.FC<GamesFeedProps> = ({ onScroll }) => {
     discovery.push({ id: "popular", type: "COMPONENT" });
 
     return [...FEED_HEAD, ...discovery, ...FEED_TAIL];
-  }, [recommendedState.hasLibraryGames, recommendedState.libraryReady, platform, platformLoading]);
+  }, [showRecommended, platform, platformLoading]);
 
   const renderFeedItem = useCallback(
     ({ item }: { item: FeedItemConfig }) => {
@@ -110,7 +120,7 @@ const GamesFeed: React.FC<GamesFeedProps> = ({ onScroll }) => {
         case "recommended":
           return (
             <DeferredSection delay={600}>
-              <RecommendedSection state={recommendedState} />
+              <RecommendedSection state={recommendedStateRef.current} />
             </DeferredSection>
           );
         case "trending_platform":
@@ -171,7 +181,7 @@ const GamesFeed: React.FC<GamesFeedProps> = ({ onScroll }) => {
           return null;
       }
     },
-    [recommendedState],
+    [],
   );
 
   return (

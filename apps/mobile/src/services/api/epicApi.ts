@@ -6,6 +6,7 @@
  * are never persisted — they live only in component state.
  */
 import axios from "axios";
+import { logger } from "@/src/lib/logger";
 import { normalizeGameTitle } from "@gaming-zone/utils";
 import type { StorePrice, Website } from "@/src/features/games/types";
 
@@ -190,7 +191,8 @@ export async function fetchEpicPrice(
     }
 
     return null;
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[epicApi] fetchEpicPrice failed", error);
     return null;
   }
 }

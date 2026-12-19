@@ -183,14 +183,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!this.state.hasError) return this.props.children;
 
     if (this.state.showContactScreen) {
-      return (
-        <ContactScreen
-          navigation={
-            { goBack: () => this.setState({ showContactScreen: false }) } as any
-          }
-          route={{} as any}
-        />
-      );
+      return <ContactScreen onClose={() => this.setState({ showContactScreen: false })} />;
     }
 
     if (this.props.fallback) return this.props.fallback;

@@ -116,6 +116,8 @@ const FilterSection = memo<SectionProps>(
               hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               android_ripple={{ color: "rgba(128,128,128,0.25)", borderless: false }}
               accessibilityRole="button"
+              accessibilityState={{ selected: selected === null }}
+              accessibilityLabel={`${title}: ${t("games.filter.any")}`}
             >
               <CustomText
                 style={[styles.chipText, selected === null && styles.chipTextActive]}
@@ -147,6 +149,8 @@ const FilterSection = memo<SectionProps>(
                 hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
                 android_ripple={{ color: "rgba(128,128,128,0.25)", borderless: false }}
                 accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={`${title}: ${t(item.label)}`}
               >
                 <CustomText style={[styles.chipText, isActive && styles.chipTextActive]}>
                   {t(item.label)}
@@ -273,9 +277,15 @@ function FilterModal({ visible, filters, onApply, onClose }: FilterModalProps) {
       animationType="slide"
       onShow={handleShow}
       onRequestClose={onClose}
+      accessibilityViewIsModal
     >
       {/* Backdrop */}
-      <Pressable style={styles.backdrop} onPress={onClose} />
+      <Pressable
+        style={styles.backdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t("common.close")}
+      />
 
       {/* Sheet */}
       <View style={styles.sheet}>

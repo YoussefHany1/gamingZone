@@ -7,6 +7,7 @@
  * Prices are fetched at runtime and are never persisted.
  */
 import { extractSteamAppId, fetchSteamAppDetails } from "@gaming-zone/utils";
+import { logger } from "@/src/lib/logger";
 import type { StorePrice, Website } from "@/src/features/games/types";
 
 // ─── Constants ─────────────────────────────────────────────────────────────────
@@ -56,7 +57,8 @@ export async function fetchSteamPrice(
       isOnSale,
       url: `https://store.steampowered.com/app/${appId}/`,
     };
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[steamPriceApi] fetchSteamPrice failed", error);
     return null;
   }
 }

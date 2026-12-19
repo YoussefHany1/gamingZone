@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo, memo } from "react";
 import type { ViewStyle } from "react-native";
-import { View, Modal, Pressable, StyleSheet, FlatList } from "react-native";
+import { View, Modal, Pressable, StyleSheet } from "react-native";
+import { FlashList, type ListRenderItemInfo } from "@shopify/flash-list";
 import type { LucideIcon } from "lucide-react-native";
 import { Check, ChevronDown, X } from "lucide-react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -72,6 +73,7 @@ const CustomPicker: React.FC<CustomPickerProps> = memo(
         borderTopRightRadius: 20,
         paddingHorizontal: 20,
         paddingTop: 20,
+        height: "50%",
         maxHeight: "50%",
       },
       modalHeader: {
@@ -108,6 +110,10 @@ const CustomPicker: React.FC<CustomPickerProps> = memo(
         color: c.accentText,
         fontWeight: "bold",
       },
+      optionList: {
+        flex: 1,
+        minHeight: 0,
+      },
     }));
 
     const filteredOptions = useMemo(
@@ -131,7 +137,7 @@ const CustomPicker: React.FC<CustomPickerProps> = memo(
     );
 
     const renderOption = useCallback(
-      ({ item }: { item: PickerOption }): React.ReactElement => {
+      ({ item }: ListRenderItemInfo<PickerOption>): React.ReactElement => {
         const selected = item.value === selectedValue;
         return (
           <Pressable
@@ -189,16 +195,19 @@ const CustomPicker: React.FC<CustomPickerProps> = memo(
           transparent={true}
           visible={modalVisible}
           onRequestClose={() => setModalVisible(false)}
+          accessibilityViewIsModal
         >
           <View style={styles.modalOverlay}>
-            {/* Dimmed background — tap to close. No ripple/press dim: the
+            {/* Dimmed background - tap to close. No ripple/press dim: the
                 original activeOpacity={1} deliberately had zero feedback. */}
             <Pressable
               style={StyleSheet.absoluteFill}
               onPress={() => setModalVisible(false)}
+              accessibilityRole="button"
+              accessibilityLabel={t("common.close")}
             />
 
-            {/* Sheet content — lives above the overlay so touches work */}
+            {/* Sheet content - lives above the overlay so touches work */}
             <SafeAreaView style={styles.modalContent} edges={["bottom"]}>
               <View style={styles.modalHeader}>
                 <CustomText style={styles.modalTitle}>{resolvedPlaceholder}</CustomText>
@@ -220,16 +229,13 @@ const CustomPicker: React.FC<CustomPickerProps> = memo(
 
               {/* Virtualized: large option sets (e.g. ~250 countries) no longer
                   mount every row when the sheet opens. */}
-              <FlatList
+              <FlashList
                 data={filteredOptions}
                 keyExtractor={(item) => item.value}
                 renderItem={renderOption}
-                initialNumToRender={16}
-                maxToRenderPerBatch={24}
-                windowSize={9}
-                bounces={false}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
+                style={styles.optionList}
               />
             </SafeAreaView>
           </View>

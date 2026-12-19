@@ -25,7 +25,7 @@ const CARD_MARGIN = 10;
  */
 function NostalgiaCorner(): React.ReactElement {
   const { t } = useTranslation();
-  const { games, isLoading, error } = useNostalgiaCorner();
+  const { games, isLoading, error, errorKind, isRefetching, refetch } = useNostalgiaCorner();
 
   const styles = useThemeStyles(() => ({
     headerContainer: {
@@ -55,6 +55,9 @@ function NostalgiaCorner(): React.ReactElement {
       games={games}
       isLoading={isLoading}
       error={error}
+      errorKind={errorKind}
+      onRetry={() => refetch(true)}
+      retrying={isRefetching}
       renderCard={renderCard}
       renderSkeletonItem={renderSkeletonItem}
       skeletonRows={4}

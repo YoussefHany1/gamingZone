@@ -50,7 +50,7 @@ function MostAnticipated(): React.ReactElement {
   const currentUser = auth().currentUser;
   const userId = currentUser?.uid;
 
-  const { games: gamesToShow, isLoading, error: isError } = useMostAnticipated();
+  const { games: gamesToShow, isLoading, error: isError, errorKind, isRefetching, refetch } = useMostAnticipated();
 
   const handleToggleNotification = useCallback(
     async (item: Game) => {
@@ -103,6 +103,9 @@ function MostAnticipated(): React.ReactElement {
       games={gamesToShow}
       isLoading={isLoading}
       error={isError}
+      errorKind={errorKind}
+      onRetry={() => refetch(true)}
+      retrying={isRefetching}
       renderCard={renderCard}
       renderSkeletonItem={renderSkeletonItem}
       skeletonMode="wholeSection"

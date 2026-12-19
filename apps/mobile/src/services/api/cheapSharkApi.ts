@@ -6,6 +6,7 @@
  * never persisted to the database — they live only in component state.
  */
 import axios from "axios";
+import { logger } from "@/src/lib/logger";
 import { extractSteamAppId, normalizeGameTitle } from "@gaming-zone/utils";
 import type { StorePrice, Website } from "@/src/features/games/types";
 
@@ -169,7 +170,8 @@ export async function fetchCheapSharkDeals(gameName: string): Promise<CheapShark
       timeout: 8000,
     });
     return Array.isArray(response.data) ? response.data : [];
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[cheapSharkApi] fetchCheapSharkDeals failed", error);
     return [];
   }
 }

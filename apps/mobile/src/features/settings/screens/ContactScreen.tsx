@@ -10,9 +10,10 @@ import FeedbackTypeSelector from "../components/contact/FeedbackTypeSelector";
 import { useContactForm } from "../hooks/useContactForm";
 
 type RootStackParamList = { ContactScreen: undefined };
-type Props = NativeStackScreenProps<RootStackParamList, "ContactScreen">;
+type NavProps = NativeStackScreenProps<RootStackParamList, "ContactScreen">;
+type Props = { navigation: NavProps["navigation"]; route: NavProps["route"]; onClose?: never } | { onClose: () => void; navigation?: never; route?: never };
 
-const ContactScreen = ({ navigation }: Props): React.ReactElement => {
+const ContactScreen = (props: Props): React.ReactElement => {
   const bottomInset = useBottomInset();
   const styles = useThemeStyles(
     (c) => ({
@@ -22,10 +23,13 @@ const ContactScreen = ({ navigation }: Props): React.ReactElement => {
     [bottomInset],
   );
 
-  // The error boundary renders this screen outside the navigator with a stub
-  // `navigation`, so the screen keeps taking it as a prop rather than reading
-  // it from context.
-  const goBack = useCallback((): void => navigation.goBack(), [navigation]);
+  const goBack = useCallback((): void => {
+    if ("onClose" in props) {
+      props.onClose();
+      return;
+    }
+    props.navigation.goBack();
+  }, [props]);
 
   const { type, setType, message, setMessage, email, setEmail, isSending, submit } =
     useContactForm(goBack);

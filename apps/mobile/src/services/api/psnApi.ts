@@ -7,6 +7,7 @@
  * never persisted — they live only in component state.
  */
 import apiClient from "./client";
+import { logger } from "@/src/lib/logger";
 import { normalizeGameTitle } from "@gaming-zone/utils";
 import type { StorePrice, Website } from "@/src/features/games/types";
 
@@ -145,7 +146,8 @@ export async function fetchPsnPrice(
       isOnSale,
       url,
     };
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[psnApi] fetchPsnPrice failed", error);
     return null;
   }
 }

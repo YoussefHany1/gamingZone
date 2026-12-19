@@ -1,5 +1,6 @@
-import React, { memo } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
+import React, { memo, useCallback } from "react";
+import { ActivityIndicator, RefreshControl, View } from "react-native";
+import { FlashList, type ListRenderItemInfo } from "@shopify/flash-list";
 import { Search, ShieldAlert, X } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import CustomText from "@/src/components/CustomText";
@@ -94,7 +95,17 @@ const AdminUsersTab = memo(
       footer: { paddingVertical: 16, alignItems: "center" as const },
       footerText: { color: c.accentText, fontSize: 13, fontWeight: "700" as const },
       listContent: { paddingBottom: bottomInset },
+      footerSpacer: { height: 12 },
     }));
+
+    const keyExtractor = useCallback((item: AdminUserRowData) => item.uid, []);
+
+    const renderItem = useCallback(
+      ({ item }: ListRenderItemInfo<AdminUserRowData>) => (
+        <AdminUserRow user={item} onPress={() => onOpenUser(item.uid)} />
+      ),
+      [onOpenUser],
+    );
 
     const listHeader = (
       <View>
@@ -171,12 +182,10 @@ const AdminUsersTab = memo(
 
     return (
       <View style={styles.container}>
-        <FlatList
+        <FlashList
           data={rows}
-          keyExtractor={(item) => item.uid}
-          renderItem={({ item }) => (
-            <AdminUserRow user={item} onPress={() => onOpenUser(item.uid)} />
-          )}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
           ListHeaderComponent={listHeader}
           ListEmptyComponent={
             <GamingEmptyState
@@ -202,7 +211,7 @@ const AdminUsersTab = memo(
                 )}
               </View>
             ) : (
-              <View style={{ height: 12 }} />
+              <View style={styles.footerSpacer} />
             )
           }
           contentContainerStyle={styles.listContent}

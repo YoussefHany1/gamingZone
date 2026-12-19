@@ -19,8 +19,17 @@ function NewsScreen(): React.ReactElement {
     },
   }));
 
-  const { index, handleIndexChange, routes, rssFeeds, loading, error, refetch } =
-    useNewsTabs();
+  const {
+    index,
+    handleIndexChange,
+    routes,
+    rssFeeds,
+    loading,
+    error,
+    errorKind,
+    isRefetching,
+    refetch,
+  } = useNewsTabs();
 
   const navigationState: NavigationState<RouteShape> = useMemo(
     () => ({ index, routes }),
@@ -47,10 +56,12 @@ function NewsScreen(): React.ReactElement {
         categoryKey={route.key}
         loading={loading}
         error={error}
+        errorKind={errorKind}
+        isRefetching={isRefetching}
         refetch={refetch}
       />
     ),
-    [rssFeeds, loading, error, refetch],
+    [rssFeeds, loading, error, errorKind, isRefetching, refetch],
   );
 
   return (

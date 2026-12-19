@@ -115096,10 +115096,12 @@ async function searchIgdbGameId(gameName, apiBaseUrl) {
       },
       { label: `IGDB lookup (${cleanName})` }
     );
-    const igdbId = response.data.igdb_id;
-    return igdbId == null ? null : String(igdbId);
+    const raw = response.data.igdb_id;
+    if (raw == null || raw === "") return null;
+    const igdbId = typeof raw === "number" ? raw : Number(raw);
+    return Number.isFinite(igdbId) ? igdbId : null;
   } catch (error) {
-    console.log(`   \u26A0\uFE0F Failed to get IGDB ID for "${cleanName}": ${getErrorMessage(error)}`);
+    console.log(`   ?? Failed to get IGDB ID for "${cleanName}": ${getErrorMessage(error)}`);
     return null;
   }
 }

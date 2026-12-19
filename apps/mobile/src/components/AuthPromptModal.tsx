@@ -114,6 +114,7 @@ const AuthPromptModal: React.FC<AuthPromptModalProps> = ({
       animationType="fade"
       onRequestClose={onDismiss}
       statusBarTranslucent
+      accessibilityViewIsModal
     >
       <View style={styles.overlay}>
         <View style={styles.container}>

@@ -6,19 +6,37 @@ import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
 export type OTAUpdateState =
   | { status: "idle" }
   | { status: "checking" }
-  | { status: "downloading"; progress: number } // 0 → 1
+  | { status: "downloading"; progress: number } // 0  1
   | { status: "ready" } // downloaded, about to reload
   | { status: "error"; message: string }
   | { status: "up_to_date" };
+
+const CHECK_TIMEOUT_MS = 8000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("OTA update check timed out")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
 
 /**
  * Checks for an available EAS OTA update when the app mounts.
  * If an update exists it downloads it silently, then reloads the JS bundle.
  *
- * Exposes `updateState` so the UI can render a blocking update screen while
+ * Exposes `updateState` so the UI can render an update screen while
  * the download is in progress.
  *
- * Safe to use in both EAS and Expo Go environments — when
+ * Safe to use in both EAS and Expo Go environments - when
  * `Updates.isEnabled` is false the hook stays idle.
  */
 const useOTAUpdate = (): OTAUpdateState => {
@@ -33,7 +51,7 @@ const useOTAUpdate = (): OTAUpdateState => {
     try {
       setUpdateState({ status: "checking" });
 
-      const result = await Updates.checkForUpdateAsync();
+      const result = await withTimeout(Updates.checkForUpdateAsync(), CHECK_TIMEOUT_MS);
 
       if (!result.isAvailable) {
         setUpdateState({ status: "up_to_date" });

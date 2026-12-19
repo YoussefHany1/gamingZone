@@ -42,7 +42,7 @@ function SteamTopSellers(): React.ReactElement {
   }));
 
   const { t } = useTranslation();
-  const { games, isLoading, error } = useSteamTopSellers();
+  const { games, isLoading, error, errorKind, isRefetching, refetch } = useSteamTopSellers();
 
   const renderCard = useCallback(
     (item: Game, index: number) => <SteamTopSellersCard item={item} index={index} />,
@@ -58,6 +58,9 @@ function SteamTopSellers(): React.ReactElement {
       games={games}
       isLoading={isLoading}
       error={error}
+      errorKind={errorKind}
+      onRetry={() => refetch(true)}
+      retrying={isRefetching}
       renderCard={renderCard}
       renderSkeletonItem={renderSkeletonItem}
       horizontal

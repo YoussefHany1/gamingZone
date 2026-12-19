@@ -11,7 +11,7 @@ if (typeof WebSocket !== "undefined") {
   WebSocket.prototype.send = function (data) {
     if (this.readyState === WebSocket.OPEN) {
       try {
-        originalSend.call(this, data as any);
+        originalSend.call(this, data as Parameters<WebSocket["send"]>[0]);
       } catch (e) {
         logger.warn("[WebSocket Patch] Caught send error:", e);
       }

@@ -6,21 +6,20 @@
  * axios calls.
  */
 import apiClient from "./client";
-import axios from "axios";
-import { SERVER_URL } from "@/src/constants/config";
+import { logger } from "@/src/lib/logger";
 import type {
   SteamGame,
   IgdbGame,
   SteamWishlistResponse,
 } from "@/src/features/settings/types";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// ��� Types ��������������������������������������������������������������������
 
 export interface OwnedGamesResponse {
   games: SteamGame[];
 }
 
-// ─── Endpoints ────────────────────────────────────────────────────────────────
+// ��� Endpoints ����������������������������������������������������������������
 
 /**
  * Resolves a Steam vanity URL or custom ID to a 64-bit Steam ID.
@@ -32,20 +31,19 @@ export async function resolveSteamVanityUrl(vanity: string): Promise<string | nu
       `/steam/resolve?vanityurl=${encodeURIComponent(vanity)}`,
     );
     return response.data.steamid ?? null;
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[steamApi] resolveSteamVanityUrl failed", error);
     return null;
   }
 }
 
 /**
  * Fetches the list of games owned by a Steam user.
- * Throws an error with `.status === 403` on a private profile so callers can
- * handle it (the shared axios client flattens statuses, so this uses a direct
- * request to keep the status intact).
+ * Throws an error with `.status === 403` on a private profile.
  */
 export async function fetchOwnedGames(steamId: string): Promise<OwnedGamesResponse> {
-  const response = await axios.get<OwnedGamesResponse>(
-    `${SERVER_URL}/steam/owned-games?steamid=${steamId}&_t=${Date.now()}`,
+  const response = await apiClient.get<OwnedGamesResponse>(
+    `/steam/owned-games?steamid=${encodeURIComponent(steamId)}&_t=${Date.now()}`,
   );
   return response.data;
 }
@@ -66,10 +64,11 @@ export async function mapSteamAppsToIgdb(appIds: number[]): Promise<IgdbGame[]> 
 export async function fetchSteamWishlist(steamId: string): Promise<number[]> {
   try {
     const response = await apiClient.get<SteamWishlistResponse>(
-      `/steam/wishlist?steamid=${steamId}&_t=${Date.now()}`,
+      `/steam/wishlist?steamid=${encodeURIComponent(steamId)}&_t=${Date.now()}`,
     );
     return Array.isArray(response.data?.appIds) ? response.data.appIds : [];
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[steamApi] fetchSteamWishlist failed", error);
     return [];
   }
 }

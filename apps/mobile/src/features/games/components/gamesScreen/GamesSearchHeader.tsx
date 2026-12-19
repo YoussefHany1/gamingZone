@@ -146,6 +146,9 @@ const GamesSearchHeader: React.FC<GamesSearchHeaderProps> = ({
           hitSlop={FILTER_HIT_SLOP}
           android_ripple={{ color: "rgba(128,128,128,0.25)", borderless: true, radius: 22 }}
           accessibilityRole="button"
+          accessibilityLabel={t("games.filter.title")}
+          accessibilityState={{ selected: filterActive }}
+          accessibilityValue={filterActive ? { text: String(activeFilterCount) } : undefined}
         >
           <SlidersHorizontal
             size={20}

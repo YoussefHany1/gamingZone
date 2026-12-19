@@ -6,6 +6,7 @@
  * never persisted — they live only in component state.
  */
 import axios from "axios";
+import { logger } from "@/src/lib/logger";
 import { normalizeGameTitle } from "@gaming-zone/utils";
 import type { StorePrice, Website } from "@/src/features/games/types";
 
@@ -146,7 +147,8 @@ export async function fetchGogPrice(
     }
 
     return null;
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[gogApi] fetchGogPrice failed", error);
     return null;
   }
 }

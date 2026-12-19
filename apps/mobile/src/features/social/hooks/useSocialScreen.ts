@@ -25,6 +25,7 @@ import { validateSessionUrl } from "../lib/sessionLink";
 import { setGroupMembers, updateGroupConversation } from "../lib/friendService";
 import { setConversationArchived } from "../lib/chatService";
 import { showConfirmAlert } from "../lib/confirmDialog";
+import { logger } from "@/src/lib/logger";
 import {
   countryOptions,
   relationByUid as buildRelationByUid,
@@ -164,7 +165,7 @@ export function useSocialScreen() {
       setSessionForm(null);
       showToast(t("social.sessions.scheduled"));
     } catch (error) {
-      console.warn("submitSession failed", error);
+      logger.warn("submitSession failed", error);
       Alert.alert(t("social.sessions.actionFailed"));
     } finally {
       setSessionBusy(false);

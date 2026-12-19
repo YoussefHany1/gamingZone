@@ -1,4 +1,5 @@
 import React, { memo, useState } from "react";
+import type { ImageStyle, TextStyle, ViewStyle } from "react-native";
 import { igdbImageUrl } from "@gaming-zone/utils";
 import CustomText from "@/src/components/CustomText";
 import { View, Pressable, ActivityIndicator } from "react-native";
@@ -7,17 +8,25 @@ import AppImage from "@/src/components/AppImage";
 import { useThemeColors } from "@/src/hooks/useTheme";
 import { useThemeStyles } from "@/src/hooks/useThemeStyles";
 import { useSharedStyles } from "./shared";
-import type { GameHorizontalScrollProps } from "../../types";
+import type { GameHorizontalScrollProps, GameItem } from "../../types";
 import { usePcCompatibility } from "@/src/features/pcSpecs/hooks/usePcCompatibility";
 import PcQualityBadge from "@/src/features/pcSpecs/components/PcQualityBadge";
 
 /** Returns the IGDB small cover URL for a given image_id. */
 const coverUrl = (imageId: string) => igdbImageUrl(imageId, "cover_small");
 
+type HorizontalCardStyles = {
+  card: ViewStyle;
+  imageContainer: ViewStyle;
+  coverImage: ImageStyle;
+  loaderOverlay: ViewStyle;
+  gameName: TextStyle;
+};
+
 const HorizontalGameCard: React.FC<{
-  game: any;
+  game: GameItem & { first_release_date?: number };
   onPress: (id: number) => void;
-  styles: any;
+  styles: HorizontalCardStyles;
   accentColor: string;
 }> = memo(({ game, onPress, styles, accentColor }) => {
   const [loading, setLoading] = useState(true);

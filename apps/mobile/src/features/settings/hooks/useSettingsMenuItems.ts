@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import type { NavigationProp, ParamListBase } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import {
   Bell,
@@ -25,6 +26,15 @@ const PRIVACY_POLICY_URL = "https://gz1.games/privacy-policy";
 // reuse the previous verdict instead of hitting the auth backend each time.
 const ADMIN_REFRESH_ON_FOCUS_MS = 60_000;
 let lastAdminFocusRefreshAt = 0;
+
+type SettingsScreenName =
+  | "AdminDashboard"
+  | "PcSpecsScreen"
+  | "UserListsScreen"
+  | "NotificationSettings"
+  | "ThemeScreen"
+  | "LanguageScreen"
+  | "ContactScreen";
 
 export type UseSettingsMenuItemsResult = {
   menuItems: MenuItem[];
@@ -56,6 +66,18 @@ export function useSettingsMenuItems(): UseSettingsMenuItemsResult {
     }
   }, []);
 
+  const navigateToScreen = useCallback(
+    (screen: SettingsScreenName): void => {
+      const parent = navigation.getParent<NavigationProp<ParamListBase>>();
+      if (parent) {
+        parent.navigate("Settings", { screen });
+      } else {
+        navigation.navigate(screen);
+      }
+    },
+    [navigation],
+  );
+
   const menuItems = useMemo<MenuItem[]>(
     () => [
       ...(isAdmin
@@ -64,14 +86,7 @@ export function useSettingsMenuItems(): UseSettingsMenuItemsResult {
               id: "adminDashboard",
               icon: Shield,
               label: t("settings.menu.adminDashboard"),
-              onPress: () => {
-                const parent = (navigation as any).getParent?.();
-                if (parent) {
-                  parent.navigate("Settings", { screen: "AdminDashboard" });
-                } else {
-                  (navigation as any).navigate("AdminDashboard");
-                }
-              },
+              onPress: () => navigateToScreen("AdminDashboard"),
             },
           ]
         : []),
@@ -79,66 +94,31 @@ export function useSettingsMenuItems(): UseSettingsMenuItemsResult {
         id: "pcSpecs",
         icon: Cpu,
         label: t("settings.menu.myPc"),
-        onPress: () => {
-          const parent = (navigation as any).getParent?.();
-          if (parent) {
-            parent.navigate("Settings", { screen: "PcSpecsScreen" });
-          } else {
-            (navigation as any).navigate("PcSpecsScreen");
-          }
-        },
+        onPress: () => navigateToScreen("PcSpecsScreen"),
       },
       {
         id: "lists",
         icon: List,
         label: t("settings.menu.myLists"),
-        onPress: () => {
-          const parent = (navigation as any).getParent?.();
-          if (parent) {
-            parent.navigate("Settings", { screen: "UserListsScreen" });
-          } else {
-            (navigation as any).navigate("UserListsScreen");
-          }
-        },
+        onPress: () => navigateToScreen("UserListsScreen"),
       },
       {
         id: "notifications",
         icon: Bell,
         label: t("settings.menu.notifications"),
-        onPress: () => {
-          const parent = (navigation as any).getParent?.();
-          if (parent) {
-            parent.navigate("Settings", { screen: "NotificationSettings" });
-          } else {
-            (navigation as any).navigate("NotificationSettings");
-          }
-        },
+        onPress: () => navigateToScreen("NotificationSettings"),
       },
       {
         id: "theme",
         icon: Palette,
         label: `${t("settings.theme.title")} (Beta)`,
-        onPress: () => {
-          const parent = (navigation as any).getParent?.();
-          if (parent) {
-            parent.navigate("Settings", { screen: "ThemeScreen" });
-          } else {
-            (navigation as any).navigate("ThemeScreen");
-          }
-        },
+        onPress: () => navigateToScreen("ThemeScreen"),
       },
       {
         id: "language",
         icon: Languages,
         label: t("settings.menu.changeLanguage"),
-        onPress: () => {
-          const parent = (navigation as any).getParent?.();
-          if (parent) {
-            parent.navigate("Settings", { screen: "LanguageScreen" });
-          } else {
-            (navigation as any).navigate("LanguageScreen");
-          }
-        },
+        onPress: () => navigateToScreen("LanguageScreen"),
       },
       {
         id: "rate",
@@ -151,14 +131,7 @@ export function useSettingsMenuItems(): UseSettingsMenuItemsResult {
         id: "contact",
         icon: MessageSquare,
         label: t("settings.menu.contactUs"),
-        onPress: () => {
-          const parent = (navigation as any).getParent?.();
-          if (parent) {
-            parent.navigate("Settings", { screen: "ContactScreen" });
-          } else {
-            (navigation as any).navigate("ContactScreen");
-          }
-        },
+        onPress: () => navigateToScreen("ContactScreen"),
       },
       {
         id: "privacy",
@@ -167,7 +140,7 @@ export function useSettingsMenuItems(): UseSettingsMenuItemsResult {
         onPress: () => handleOpenURL(PRIVACY_POLICY_URL),
       },
     ],
-    [t, navigation, handleOpenURL, isAdmin],
+    [t, navigateToScreen, handleOpenURL, isAdmin],
   );
 
   return { menuItems };

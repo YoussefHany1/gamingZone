@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ScrollView, Pressable } from "react-native";
+import { KeyboardAvoidingView, ScrollView, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -126,86 +126,88 @@ function EditProfileScreen(): React.ReactElement {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={["right", "left"]}>
-      {isSaving || (!isReady && !forceReady) ? (
-        <SkeletonProfile />
-      ) : (
-        <ScrollView
-          style={styles.subContainer}
-          contentContainerStyle={{ paddingBottom: 80 }}
-        >
-          <EditProfileAvatar imageUri={imageUri} onPress={openAvatarPicker} />
-
-          <EmailVerificationCard
-            emailVerified={emailVerified}
-            isChecking={isChecking}
-            onSendEmail={sendVerificationEmail}
-            onRefresh={refreshVerification}
-          />
-
-          <ProfileNameField value={name} onChangeText={setName} />
-
-          <ProfileDobField
-            value={dob}
-            isPickerVisible={showDatePicker}
-            onOpenPicker={openDatePicker}
-            onChange={handleDateChange}
-          />
-
-          <ProfileGenderSelector value={gender} onChange={setGender} />
-
-          <ProfileCountryPicker
-            options={countriesList}
-            value={country}
-            onChange={setCountry}
-          />
-
-          <ProfilePlatformSelector value={platform} onChange={setPlatform} />
-
-          <PublicProfileEditorSection uid={currentUser.uid} />
-
-          <AdSlot visible={isReady || forceReady} marginVertical={30} />
-
-          <Pressable
-            onPress={save}
-            style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.85 }]}
-            accessibilityRole="button"
-            android_ripple={{ color: "rgba(255,255,255,0.18)", borderless: false }}
+    <KeyboardAvoidingView behavior="padding" style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["right", "left"]}>
+        {isSaving || (!isReady && !forceReady) ? (
+          <SkeletonProfile />
+        ) : (
+          <ScrollView
+            style={styles.subContainer}
+            contentContainerStyle={{ paddingBottom: 80 }}
           >
-            <CustomText style={styles.saveText}>{t("common.saveChanges")}</CustomText>
-          </Pressable>
+            <EditProfileAvatar imageUri={imageUri} onPress={openAvatarPicker} />
 
-          <DeleteAccountButton
-            label={t("settings.deleteAccount.delete")}
-            onPress={confirmDeleteAccount}
-          />
-        </ScrollView>
-      )}
+            <EmailVerificationCard
+              emailVerified={emailVerified}
+              isChecking={isChecking}
+              onSendEmail={sendVerificationEmail}
+              onRefresh={refreshVerification}
+            />
 
-      <LinkAccountModal visible={showLinkModal} onClose={closeLinkModal} />
+            <ProfileNameField value={name} onChangeText={setName} />
 
-      <AvatarPickerModal
-        visible={showAvatarPicker}
-        onClose={closeAvatarPicker}
-        currentUri={imageUri}
-        onSelect={handleAvatarSelect}
-        onUpload={handleAvatarUpload}
-      />
+            <ProfileDobField
+              value={dob}
+              isPickerVisible={showDatePicker}
+              onOpenPicker={openDatePicker}
+              onChange={handleDateChange}
+            />
 
-      <ReauthModal
-        visible={reauth.visible}
-        method={reauth.method}
-        password={reauth.password}
-        errorMessage={reauth.errorMessage}
-        isSubmitting={reauth.isSubmitting}
-        showDiscordAlternative={reauth.showDiscordAlternative}
-        onChangePassword={reauth.onChangePassword}
-        onSubmitPassword={reauth.onSubmitPassword}
-        onVerifyWithGoogle={reauth.onVerifyWithGoogle}
-        onVerifyWithDiscord={reauth.onVerifyWithDiscord}
-        onCancel={reauth.onCancel}
-      />
-    </SafeAreaView>
+            <ProfileGenderSelector value={gender} onChange={setGender} />
+
+            <ProfileCountryPicker
+              options={countriesList}
+              value={country}
+              onChange={setCountry}
+            />
+
+            <ProfilePlatformSelector value={platform} onChange={setPlatform} />
+
+            <PublicProfileEditorSection uid={currentUser.uid} />
+
+            <AdSlot visible={isReady || forceReady} marginVertical={30} />
+
+            <Pressable
+              onPress={save}
+              style={({ pressed }) => [styles.saveBtn, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+              android_ripple={{ color: "rgba(255,255,255,0.18)", borderless: false }}
+            >
+              <CustomText style={styles.saveText}>{t("common.saveChanges")}</CustomText>
+            </Pressable>
+
+            <DeleteAccountButton
+              label={t("settings.deleteAccount.delete")}
+              onPress={confirmDeleteAccount}
+            />
+          </ScrollView>
+        )}
+
+        <LinkAccountModal visible={showLinkModal} onClose={closeLinkModal} />
+
+        <AvatarPickerModal
+          visible={showAvatarPicker}
+          onClose={closeAvatarPicker}
+          currentUri={imageUri}
+          onSelect={handleAvatarSelect}
+          onUpload={handleAvatarUpload}
+        />
+
+        <ReauthModal
+          visible={reauth.visible}
+          method={reauth.method}
+          password={reauth.password}
+          errorMessage={reauth.errorMessage}
+          isSubmitting={reauth.isSubmitting}
+          showDiscordAlternative={reauth.showDiscordAlternative}
+          onChangePassword={reauth.onChangePassword}
+          onSubmitPassword={reauth.onSubmitPassword}
+          onVerifyWithGoogle={reauth.onVerifyWithGoogle}
+          onVerifyWithDiscord={reauth.onVerifyWithDiscord}
+          onCancel={reauth.onCancel}
+        />
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 

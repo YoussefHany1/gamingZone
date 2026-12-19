@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Image, type ImageProps } from "expo-image";
 
 /**
@@ -50,6 +50,21 @@ function isRemoteSource(source: ImageSourceProp): boolean {
   return false;
 }
 
+function hasUsableSource(
+  source: ImageSourceProp,
+): source is NonNullable<ImageSourceProp> {
+  if (source == null) return false;
+  if (Array.isArray(source) && source.length === 0) return false;
+  const first = Array.isArray(source) ? source[0] : source;
+  if (typeof first === "string") return first.length > 0;
+  if (typeof first === "number") return true;
+  if (first && typeof first === "object" && "uri" in first) {
+    const uri = (first as { uri?: unknown }).uri;
+    return typeof uri === "string" && uri.length > 0;
+  }
+  return true;
+}
+
 export type AppImageProps = ImageProps;
 
 export default function AppImage({
@@ -61,15 +76,12 @@ export default function AppImage({
   onLoad,
   ...rest
 }: AppImageProps) {
-  const [failed, setFailed] = useState(false);
+  const [failedSourceKey, setFailedSourceKey] = useState<string | null>(null);
   const sourceKey = getSourceKey(source);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [sourceKey]);
+  const failed = failedSourceKey === sourceKey;
 
   const isRemote = isRemoteSource(source);
-  const resolvedSource = failed || source == null ? getFallbackImage() : source;
+  const resolvedSource = failed || !hasUsableSource(source) ? getFallbackImage() : source;
 
   // Remote images default to memory+disk caching so scrolling rails and news
   // lists never re-download the same URI. Callers can still override any of
@@ -93,7 +105,7 @@ export default function AppImage({
           ? { cachePolicy: "memory-disk" as const }
           : {})}
       onError={(event) => {
-        setFailed(true);
+        setFailedSourceKey(sourceKey);
         onError?.(event);
       }}
       onLoad={(event) => {

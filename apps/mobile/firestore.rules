@@ -1,0 +1,176 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isAdmin() { return isSignedIn() && request.auth.token.admin == true; }
+
+    // --- Private user data ---
+    match /users/{userId} {
+      // Owners may create/read/update their own doc (incl. fcmToken) - includes
+      // anonymous bootstrap account. Server-owned privilege fields are never client-writable.
+      allow create: if isOwner(userId)
+        && !request.resource.data.keys().hasAny(['isAdmin', 'disabled', 'role', 'admin', 'permissions']);
+      allow update: if isOwner(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(['isAdmin', 'disabled', 'role', 'admin', 'permissions']);
+      allow delete: if isOwner(userId);
+      allow get, list: if isOwner(userId) || isAdmin();
+
+      match /wantList/{gameId} { allow read, write: if isOwner(userId); }
+      match /playedList/{gameId} { allow read, write: if isOwner(userId); }
+      match /notificationPreferences/{prefId} { allow read, write: if isOwner(userId); }
+
+      match /lists/{listId} {
+        // List doc owner-only. Games readable by signed-in users for shared/deep-linked lists;
+        // UI gates visibility on privacy.showLinks.
+        allow read, write: if isOwner(userId);
+        match /games/{gameId} {
+          allow read: if isSignedIn();
+          allow write: if isOwner(userId);
+        }
+      }
+
+      match /ratings/{gameId} { allow read, write: if isOwner(userId); }
+    }
+
+    // --- Public/social profiles (client reads + owner presentation edits) ---
+    match /profiles/{uid} {
+      allow read: if isSignedIn();
+      // Handle/identity linkage is backend-owned.
+      allow create: if isOwner(uid)
+        && !request.resource.data.keys().hasAny(['handle', 'handleLower', 'uid']);
+      allow update: if isOwner(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(['handle', 'handleLower', 'uid', 'createdAt']);
+      allow delete: if false;
+    }
+
+    // --- Social graph (backend-owned mutations, participant reads) ---
+    match /friendRequests/{requestId} {
+      allow read: if isSignedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow write: if false;
+    }
+    match /friendships/{friendshipId} {
+      allow read: if isSignedIn() && request.auth.uid in resource.data.members;
+      allow write: if false;
+    }
+    match /blockedPairs/{pairId} {
+      function isPairParticipant() {
+        return isSignedIn() && pairId.matches('(^|_)' + request.auth.uid + '(_|$)');
+      }
+      allow get: if isPairParticipant();
+      allow write: if false;
+    }
+    match /blocks/{uid}/uids/{blockedUid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    // --- Conversations/messages (backend-owned messages, client-owned read state) ---
+    match /conversations/{conversationId} {
+      function isConversationMember() { return isSignedIn() && request.auth.uid in resource.data.members; }
+      function isConversationMemberById() {
+        return isSignedIn() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.members;
+      }
+
+      allow read: if isConversationMember();
+      allow write: if false;
+
+      match /messages/{messageId} {
+        allow read: if isConversationMemberById();
+        allow write: if false;
+      }
+
+      match /reads/{uid} {
+        allow read: if isConversationMemberById();
+        allow create: if isOwner(uid) && isConversationMemberById()
+          && request.resource.data.keys().hasOnly(['lastReadAt', 'muted', 'archived', 'deletedAt']);
+        allow update: if isOwner(uid) && isConversationMemberById()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastReadAt', 'muted', 'archived', 'deletedAt']);
+        allow delete: if false;
+      }
+    }
+
+    // --- Play sessions (backend-owned mutations, participant reads) ---
+    match /playSessions/{sessionId} {
+      allow read: if isSignedIn() && request.auth.uid in resource.data.participantUids;
+      allow write: if false;
+    }
+
+    // --- Handle reservations (public lookup by exact handle; backend-owned writes) ---
+    // Clients resolve @handle -> uid via `usernames/{handle}` doc reads.
+    // Enumeration is disallowed; only authenticated document lookups are allowed.
+    match /usernames/{handle} {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // --- Presence heartbeat (owner-writable minimal doc; authenticated reads) ---
+    // Presence is a small liveness signal used by social/chat UIs. Only the owner
+    // may write their own heartbeat, and only the validated timestamp field.
+    match /presence/{uid} {
+      function isValidPresenceWrite() {
+        return request.resource.data.keys().hasOnly(['updatedAt'])
+          && request.resource.data.updatedAt is int
+          && request.resource.data.updatedAt <= request.time.toMillis() + 10 * 60 * 1000
+          && request.resource.data.updatedAt >= request.time.toMillis() - 24 * 60 * 60 * 1000;
+      }
+
+      allow get, list: if isSignedIn();
+      allow create, update: if isOwner(uid) && isValidPresenceWrite();
+      allow delete: if false;
+    }
+
+    // --- Linked game accounts (owner read; server owns identity/tokens; limited client compat writes) ---
+    // Client compatibility needs: read own linked accounts (doc get/onSnapshot), mark lastSyncedAt, mark unlinked.
+    // Identity/ownership fields and server-controlled linkage metadata are never client-writable.
+    // Backend/Admin SDK performs privileged creates/identity updates.
+    match /users/{userId}/linkedAccounts/{platformId} {
+      function linkedAccountKeysAllowed() {
+        return request.resource.data.keys().hasOnly(['platform', 'status', 'lastSyncedAt']);
+      }
+      function linkedAccountChangedKeysAllowed() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['platform', 'status', 'lastSyncedAt']);
+      }
+      function linkedAccountPlatformValid() {
+        return request.resource.data.platform == platformId;
+      }
+      function linkedAccountLastSyncedAtValid() {
+        return !('lastSyncedAt' in request.resource.data)
+          || (request.resource.data.lastSyncedAt is int
+              && request.resource.data.lastSyncedAt >= 0
+              && request.resource.data.lastSyncedAt <= request.time.toMillis() + 10 * 60 * 1000);
+      }
+      function linkedAccountCreateStatusValid() {
+        return !('status' in request.resource.data) || request.resource.data.status == 'unlinked';
+      }
+      function linkedAccountUpdateStatusValid() {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])
+          || request.resource.data.status == 'unlinked';
+      }
+
+      allow get: if isOwner(userId);
+      // set(..., {merge:true}) is create when doc is missing; allow only same safe shape.
+      allow create: if isOwner(userId) && linkedAccountKeysAllowed() && linkedAccountPlatformValid() && linkedAccountCreateStatusValid() && linkedAccountLastSyncedAtValid();
+      allow update: if isOwner(userId) && linkedAccountChangedKeysAllowed() && linkedAccountPlatformValid() && linkedAccountUpdateStatusValid() && linkedAccountLastSyncedAtValid();
+      allow delete: if false;
+    }
+
+    // --- Admin audit logs ---
+    match /adminAuditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // --- Notification source counters (backend/Admin SDK owns writes) ---
+    match /notificationStats/{statsId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+  }
+}

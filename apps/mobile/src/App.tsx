@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef, useCallback } from "react";
-import { BackHandler, Alert } from "react-native";
+import { BackHandler, Platform, ToastAndroid } from "react-native";
 import { useAuthStore } from "./store/useAuthStore";
 import { useShallow } from "zustand/react/shallow";
 import { storage } from "./lib/storage";
@@ -8,7 +8,6 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import type {
   NavigationContainerRef,
-  NavigatorScreenParams,
   Theme,
   LinkingOptions,
 } from "@react-navigation/native";
@@ -28,6 +27,7 @@ import * as Updates from "expo-updates";
 import { useFonts } from "expo-font";
 import { APP_FONTS } from "./utils/fontUtils";
 import { I18nManager } from "react-native";
+import { useTranslation } from "react-i18next";
 import i18n, { SUPPORTED_LANGUAGES } from "./i18n";
 import { useIsDark, useThemeColors } from "./hooks/useTheme";
 import { useThemeStyles } from "./hooks/useThemeStyles";
@@ -45,12 +45,8 @@ import useOTAUpdate from "./hooks/useOTAUpdate";
 import { useAuthGateStore } from "./store/useAuthGateStore";
 import AuthPromptModal from "./components/AuthPromptModal";
 import { SetupWizardScreen, isSetupDone } from "./features/setup";
-import {
-  MainAppTabs,
-  AuthStack,
-  type AuthStackParamList,
-  type MainTabParamList,
-} from "./navigation/AppNavigator";
+import { MainAppTabs, AuthStack } from "./navigation/AppNavigator";
+import type { RootStackParamList } from "./navigation/navigationTypes";
 import OnboardingScreen from "./features/onboarding/screens/OnboardingScreen";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import OfflineBanner from "./components/OfflineBanner";
@@ -58,16 +54,6 @@ import GamificationOverlay from "./features/gamification/components/Gamification
 import AlertHost from "./components/ThemedAlert/AlertHost";
 import { logger } from "@/src/lib/logger";
 import { logScreenNavigation } from "@/src/lib/navigationLogger";
-
-// Types
-//
-// `MainApp` accepts a `NavigatorScreenParams` payload so notification-tap
-// handlers can point straight at a nested screen (Social > ChatScreen)
-// without casting around the strict param list.
-export type RootStackParamList = {
-  MainApp: NavigatorScreenParams<MainTabParamList> | undefined;
-  Auth: NavigatorScreenParams<AuthStackParamList> | undefined;
-};
 
 // Global Config
 declare const globalThis: {
@@ -101,7 +87,7 @@ function buildNavTheme(isDark: boolean, colors: ThemeColors): Theme {
 }
 
 // Deep Linking Config
-const linking: LinkingOptions<any> = {
+const linking: LinkingOptions<RootStackParamList> = {
   prefixes: ["gaming-zone://", "https://gz1.games", "http://gz1.games"],
   config: {
     screens: {
@@ -159,8 +145,13 @@ const linking: LinkingOptions<any> = {
       // Map query param "name" → "listName" (what UserGamesScreen expects)
       if (state) {
         try {
-          // Recursively find the UserGamesScreen route anywhere in the state tree
-          const findRoute = (routes: any[]): any => {
+          type NavRoute = {
+            name?: string;
+            params?: Record<string, unknown>;
+            state?: { routes?: NavRoute[] };
+          };
+
+          const findRoute = (routes: NavRoute[]): NavRoute | null => {
             for (const r of routes) {
               if (r.name === "UserGamesScreen") return r;
               if (r.state?.routes) {
@@ -170,9 +161,9 @@ const linking: LinkingOptions<any> = {
             }
             return null;
           };
-          const userGamesRoute = findRoute(state.routes);
+          const userGamesRoute = findRoute(state.routes as NavRoute[]);
           if (userGamesRoute?.params) {
-            const params = userGamesRoute.params as Record<string, unknown>;
+            const params = userGamesRoute.params;
             // "name" query param → "listName" (required by UserGamesScreen)
             if (params.name && !params.listName) {
               params.listName = params.name;
@@ -203,6 +194,7 @@ function PcSpecsSyncRoot() {
 
 function App(): React.ReactElement | null {
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
+  const { t } = useTranslation();
 
   const isDark = useIsDark();
   const colors = useThemeColors();
@@ -318,21 +310,27 @@ function App(): React.ReactElement | null {
   }, [loading, fontsLoaded, fontError]);
 
   useNotifications(user);
-  useRateApp();
-  useUpdateCheck();
-  useAppOpenSync(user);
-  usePresenceHeartbeat(user);
   // Reminder scheduling lives at the root so a reboot's cleared OS alarms are
   // re-armed by the first Firestore session snapshot — independent of which
   // screen the user lands on.
   useSessionReminders(user);
   // Session reminder taps (cold-start included) open the session's chat.
   useSessionReminderNavigation(navigationRef);
+  usePresenceHeartbeat(user);
 
   const otaState = useOTAUpdate();
 
+  // Non-urgent startup hooks: these already use runAfterInteractions internally,
+  // so they're naturally deferred past first paint. Kept as direct calls for
+  // hook ordering safety; the internal deferral keeps them off the startup path.
+  useRateApp();
+  useUpdateCheck();
+  // useAppOpenSync also defers internally + now checks AppState between steps.
+  useAppOpenSync(user);
+
   const authGateVisible = useAuthGateStore((s) => s.visible);
   const dismissAuthGate = useAuthGateStore((s) => s.dismiss);
+  const closeAuthGate = useAuthGateStore((s) => s.close);
   const onAuthenticated = useAuthGateStore((s) => s.onAuthenticated);
   const setWizardHold = useAuthGateStore((s) => s.setWizardHold);
   const consumePendingAction = useAuthGateStore((s) => s.consumePendingAction);
@@ -369,12 +367,14 @@ function App(): React.ReactElement | null {
   }, [setWizardHold, consumePendingAction]);
 
   const handleAuthPromptSignIn = useCallback(() => {
+    closeAuthGate();
     navigationRef.current?.navigate("Auth", { screen: "Login" });
-  }, []);
+  }, [closeAuthGate]);
 
   const handleAuthPromptSignUp = useCallback(() => {
+    closeAuthGate();
     navigationRef.current?.navigate("Auth", { screen: "Register" });
-  }, []);
+  }, [closeAuthGate]);
 
   const handleNavigationReady = useCallback(() => {
     routeNameRef.current = navigationRef.current?.getCurrentRoute()?.name;
@@ -398,6 +398,7 @@ function App(): React.ReactElement | null {
 
   // Android hardware/soft back button handling
   useEffect(() => {
+    let lastBackPress = 0;
     const backHandler = BackHandler.addEventListener("hardwareBackPress", () => {
       const canGoBack = navigationRef.current?.canGoBack() ?? false;
       if (canGoBack) {
@@ -405,51 +406,53 @@ function App(): React.ReactElement | null {
         return true; // prevent default (exit app)
       }
 
-      // At root – show confirmation on second press or exit immediately in prod
-      if (__DEV__) {
-        Alert.alert(
-          "Exit App",
-          "Press back again to exit",
-          [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Exit",
-              onPress: () => BackHandler.exitApp(),
-            },
-          ],
-          { cancelable: false }
-        );
-      } else {
+      const now = Date.now();
+      if (now - lastBackPress < 2000) {
         BackHandler.exitApp();
+        return true;
+      }
+      lastBackPress = now;
+      if (Platform.OS === "android") {
+        ToastAndroid.show(t("common.pressBackAgainToExit"), ToastAndroid.SHORT);
       }
       return true;
     });
 
     return () => backHandler.remove();
-  }, [navigationRef]);
+  }, [navigationRef, t]);
 
   const handleOnboardingDone = useCallback(async () => {
     storage.set("@onboarding_done", "true");
     setShowOnboarding(false);
   }, []);
 
-  // Show OTA update progress screen while downloading an EAS update
-  if (
-    otaState.status === "checking" ||
-    otaState.status === "downloading" ||
-    otaState.status === "ready"
-  ) {
-    const progress =
-      otaState.status === "downloading"
-        ? otaState.progress
-        : otaState.status === "ready"
-          ? 1
-          : 0;
-    return <UpdateScreen progress={progress} />;
+  // Show OTA update progress screen only once an update is actually downloading/applying.
+  // "checking" runs in the background so a slow/hung network never blocks launch.
+  if (otaState.status === "downloading" || otaState.status === "ready") {
+    const progress = otaState.status === "downloading" ? otaState.progress : 1;
+    return (
+      <ErrorBoundary sectionLabel="Update">
+        <SafeAreaProvider>
+          <GestureHandlerRootView style={styles.container}>
+            <StatusBar style={isDark ? "light" : "dark"} />
+            <UpdateScreen progress={progress} />
+          </GestureHandlerRootView>
+        </SafeAreaProvider>
+      </ErrorBoundary>
+    );
   }
 
   if (loading || (!fontsLoaded && !fontError)) {
-    return <Loading />;
+    return (
+      <ErrorBoundary sectionLabel="Loading">
+        <SafeAreaProvider>
+          <GestureHandlerRootView style={styles.container}>
+            <StatusBar style={isDark ? "light" : "dark"} />
+            <Loading />
+          </GestureHandlerRootView>
+        </SafeAreaProvider>
+      </ErrorBoundary>
+    );
   }
 
   if (showOnboarding) {
@@ -497,7 +500,11 @@ function App(): React.ReactElement | null {
             {/* التعديل: إزالة الـ Suspense المحيط بـ الـ Navigator لعدم الحاجة إليه الآن */}
             <Stack.Navigator
               id="root"
-              screenOptions={{ headerShown: false, freezeOnBlur: true, gestureEnabled: true }}
+              screenOptions={{
+                headerShown: false,
+                freezeOnBlur: true,
+                gestureEnabled: true,
+              }}
             >
               <Stack.Screen name="MainApp" component={MainAppTabs} />
               <Stack.Screen name="Auth" component={AuthStack} />
@@ -508,14 +515,14 @@ function App(): React.ReactElement | null {
           <GamificationOverlay />
           {/* Global themed Alert replacement, driven by useAlertStore. */}
           <AlertHost />
+          <AuthPromptModal
+            visible={authGateVisible}
+            onDismiss={dismissAuthGate}
+            onSignIn={handleAuthPromptSignIn}
+            onSignUp={handleAuthPromptSignUp}
+          />
         </GestureHandlerRootView>
       </SafeAreaProvider>
-      <AuthPromptModal
-        visible={authGateVisible}
-        onDismiss={dismissAuthGate}
-        onSignIn={handleAuthPromptSignIn}
-        onSignUp={handleAuthPromptSignUp}
-      />
     </ErrorBoundary>
   );
 }

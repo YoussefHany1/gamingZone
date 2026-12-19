@@ -8,6 +8,8 @@ import {
 } from "react-native";
 import AppImage from "@/src/components/AppImage";
 import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { HomeStackParamList } from "@/src/navigation/navigationTypes";
 import { useTranslation } from "react-i18next";
 import type { Day, Locale, Month } from "date-fns";
 import { format } from "date-fns";
@@ -16,6 +18,7 @@ import { CalendarX, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { igdbImageUrl } from "@gaming-zone/utils";
 import CustomText from "@/src/components/CustomText";
 import SectionTitle from "@/src/components/SectionTitle";
+import ErrorState from "@/src/components/ErrorState";
 import { useThemeColors } from "@/src/hooks/useTheme";
 import { useThemeStyles } from "@/src/hooks/useThemeStyles";
 import useCachedData from "@/src/hooks/useCachedData";
@@ -217,7 +220,7 @@ type DayGameRowProps = { game: Game };
 
 const DayGameRow = memo<DayGameRowProps>(({ game }) => {
   const { t } = useTranslation();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<HomeStackParamList>>();
   const colors = useThemeColors();
   const [coverLoading, setCoverLoading] = useState(true);
 
@@ -737,7 +740,7 @@ function ReleaseCalendar({
   // miss rather than a stale window inherited from yesterday.
   const cacheKey = `GAMES_CACHE_RELEASE_CALENDAR_${todayKey}`;
 
-  const { data, isLoading, error, refetch } = useCachedData<Game[]>(
+  const { data, isLoading, error, errorKind, isRefetching, refetch } = useCachedData<Game[]>(
     cacheKey,
     fetchWindow,
     [],
@@ -839,7 +842,35 @@ function ReleaseCalendar({
 
   if (isLoading && !data) return <SkeletonReleaseCalendar />;
 
-  if (error || (!isLoading && (!data || data.length === 0))) {
+  const hasError = !!error || (errorKind !== "none" && (!data || data.length === 0));
+
+  if (hasError && (!data || data.length === 0)) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.headerRow}>
+          <View style={styles.headerText}>
+            <SectionTitle
+              title={t("home.releaseCalendar.title")}
+              subtitle={t("home.releaseCalendar.subtitle")}
+              fontSize={24}
+            />
+          </View>
+        </View>
+        <View style={styles.card}>
+          <ErrorState
+            message={
+              errorKind === "offline" ? t("common.noInternet") : t("games.list.serverError")
+            }
+            onRetry={() => refetch(true)}
+            retrying={isRefetching}
+            showContactButton={errorKind !== "offline"}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  if (!isLoading && (!data || data.length === 0)) {
     return null;
   }
 
@@ -881,7 +912,7 @@ function ReleaseCalendar({
             accessibilityRole="button"
             accessibilityLabel={t("home.releaseCalendar.previousMonth")}
           >
-            <PREV_ICON size={20} color={colors.text} />
+            <PREV_ICON size={20} color={colors.onAccent} />
           </Pressable>
 
           <CustomText style={styles.monthLabel} numberOfLines={1}>
@@ -896,7 +927,7 @@ function ReleaseCalendar({
             accessibilityRole="button"
             accessibilityLabel={t("home.releaseCalendar.nextMonth")}
           >
-            <NEXT_ICON size={20} color={colors.text} />
+            <NEXT_ICON size={20} color={colors.onAccent} />
           </Pressable>
         </View>
 

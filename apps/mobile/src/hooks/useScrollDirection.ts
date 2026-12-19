@@ -13,13 +13,13 @@ import { useTabBarStore } from "../store/useTabBarStore";
 const TOP_THRESHOLD_PX = 20;
 
 /** Minimum downward delta (px) before hiding the tab bar. */
-const HIDE_DELTA_PX = 5;
+const HIDE_DELTA_PX = 12;
 
 /** Minimum scroll position (px) before the hide logic kicks in. */
-const HIDE_MIN_OFFSET_PX = 50;
+const HIDE_MIN_OFFSET_PX = 80;
 
 /** Minimum upward delta (px) before showing the tab bar again. */
-const SHOW_DELTA_PX = -5;
+const SHOW_DELTA_PX = -12;
 
 // ---------------------------------------------------------------------------
 // Types

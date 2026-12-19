@@ -28,7 +28,7 @@ const CARD_HEIGHT = 220;
  */
 function ComingSoon(): React.ReactElement {
   const { t } = useTranslation();
-  const { games, isLoading, error } = useComingSoon();
+  const { games, isLoading, error, errorKind, isRefetching, refetch } = useComingSoon();
 
   const styles = useThemeStyles(() => ({
     container: { marginVertical: 10 },
@@ -60,6 +60,9 @@ function ComingSoon(): React.ReactElement {
       games={games}
       isLoading={isLoading}
       error={error}
+      errorKind={errorKind}
+      onRetry={() => refetch(true)}
+      retrying={isRefetching}
       renderCard={renderCard}
       renderSkeletonItem={renderSkeletonItem}
       skeletonMode="wholeSection"

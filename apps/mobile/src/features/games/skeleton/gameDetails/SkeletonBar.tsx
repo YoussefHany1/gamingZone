@@ -27,7 +27,7 @@ const SkeletonBar: React.FC<SkeletonBarProps> = ({
   return (
     <Animated.View
       style={[
-        { width: width as any, height, borderRadius: radius },
+        { width, height, borderRadius: radius },
         animatedStyle,
         style,
       ]}

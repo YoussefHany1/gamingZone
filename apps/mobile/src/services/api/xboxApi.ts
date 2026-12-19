@@ -7,6 +7,7 @@
  * Prices are fetched at runtime and are never persisted.
  */
 import apiClient from "./client";
+import { logger } from "@/src/lib/logger";
 import { normalizeGameTitle } from "@gaming-zone/utils";
 import type { StorePrice, Website } from "@/src/features/games/types";
 
@@ -109,7 +110,8 @@ export async function fetchXboxPrice(
       isOnSale: normalPrice > salePrice,
       url: best?.result.url ?? xboxWebsite?.url ?? "https://www.xbox.com/en-US/games",
     };
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[xboxApi] fetchXboxPrice failed", error);
     return null;
   }
 }

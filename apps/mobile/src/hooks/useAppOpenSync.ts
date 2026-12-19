@@ -11,6 +11,7 @@
  * reconnect banner in Settings, never as an error toast.
  */
 import { useEffect, useRef } from "react";
+import { AppState } from "react-native";
 import auth from "@react-native-firebase/auth";
 import firestore from "@react-native-firebase/firestore";
 import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
@@ -27,6 +28,7 @@ export default function useAppOpenSync(user: { uid: string } | null): void {
   // The ref keeps the effect to exactly one pass per mount, independent of
   // transient auth re-resolutions.
   const startedRef = useRef(false);
+  const cancelledRef = useRef(false);
 
   useEffect(() => {
     const uid = user?.uid ?? auth().currentUser?.uid;
@@ -36,6 +38,7 @@ export default function useAppOpenSync(user: { uid: string } | null): void {
     // they never compete with the first navigation render on cold start.
     const task = runAfterInteractions(() => {
       startedRef.current = true;
+      cancelledRef.current = false;
 
       void (async (): Promise<void> => {
         try {
@@ -45,6 +48,8 @@ export default function useAppOpenSync(user: { uid: string } | null): void {
             linkedRef.doc("psn").get(),
             linkedRef.doc("xbox").get(),
           ]);
+
+          if (cancelledRef.current || AppState.currentState !== "active") return;
 
           const steamData = steamSnap.data() as LinkedAccount | undefined;
           const psnData = psnSnap.data() as LinkedAccount | undefined;
@@ -61,6 +66,8 @@ export default function useAppOpenSync(user: { uid: string } | null): void {
             }
           }
 
+          if (cancelledRef.current || AppState.currentState !== "active") return;
+
           if (psnData && psnData.status !== "unlinked" && psnData.status !== "reauth_required") {
             if (isAccountStale(psnData.lastSyncedAt)) {
               // On reauth_required the backend has already flipped the account
@@ -72,6 +79,8 @@ export default function useAppOpenSync(user: { uid: string } | null): void {
               }
             }
           }
+
+          if (cancelledRef.current || AppState.currentState !== "active") return;
 
           // Xbox runs last — it is the slowest adapter (Microsoft token refresh
           // + Xbox Live handshake + two library calls).
@@ -88,6 +97,9 @@ export default function useAppOpenSync(user: { uid: string } | null): void {
         }
       })();
     });
-    return () => task.cancel();
+    return () => {
+      cancelledRef.current = true;
+      task.cancel();
+    };
   }, [user?.uid]);
 }

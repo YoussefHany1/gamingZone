@@ -77,6 +77,7 @@ export async function linkPsnAccount(npsso: string): Promise<
     );
     return { ok: true, onlineId: response.data?.onlineId ?? null };
   } catch (error: unknown) {
+    logger.warn("[linkedAccountsApi] /psn/link failed", error);
     const rawMessage = (
       error as { response?: { data?: { message?: unknown } } }
     )?.response?.data?.message;
@@ -156,7 +157,8 @@ export async function mapTitlesToIgdb(
       },
     );
     return Array.isArray(response.data?.results) ? response.data.results : [];
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[linkedAccountsApi] /igdb/map-by-names failed", error);
     return [];
   }
 }

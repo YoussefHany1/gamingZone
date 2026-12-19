@@ -1,3 +1,4 @@
+import type { CacheErrorKind } from "@/src/hooks/useCachedData";
 import type { RssFeedMap } from "@/src/hooks/useRssFeeds";
 import type { Article, ArticlePlatform } from "@gaming-zone/core";
 import type { NewsPlatformFilter } from "./lib/articlePlatforms";
@@ -49,6 +50,8 @@ export type GenericNewsRouteProps = {
   categoryKey: string;
   loading: boolean;
   error: Error | null;
+  errorKind: CacheErrorKind;
+  isRefetching: boolean;
   refetch: (forceRefresh?: boolean) => Promise<void>;
 };
 

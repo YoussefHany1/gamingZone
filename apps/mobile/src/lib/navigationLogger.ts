@@ -1,5 +1,10 @@
 import React, { useEffect, useRef } from "react";
-import type { NavigationContainerRef } from "@react-navigation/native";
+import type {
+  NavigationContainerRef,
+  NavigationState,
+  PartialState,
+} from "@react-navigation/native";
+import type { RootStackParamList } from "@/src/navigation/navigationTypes";
 
 // Fallback map for custom alias routes that don't match file names directly
 const MANUAL_SCREEN_FILE_MAP: Record<string, string> = {
@@ -36,13 +41,21 @@ function getAutoScreenMap(): Record<string, string> {
   autoScreenMapCache = { ...MANUAL_SCREEN_FILE_MAP };
 
   try {
-    const req = (require as any).context?.("../../src", true, /Screen\.tsx$/);
+    const req = (
+      require as NodeRequire & {
+        context?: (
+          dir: string,
+          useSubdirs: boolean,
+          regExp: RegExp,
+        ) => { keys(): string[] };
+      }
+    ).context?.("../../src", true, /Screen\.tsx$/);
     if (req && typeof req.keys === "function") {
       for (const key of req.keys()) {
         const cleanPath = "src/" + key.replace(/^\.\//, "");
         const match = key.match(/\/([^/]+)\.tsx$/);
-        if (match) {
-          const screenName = match[1];
+        const screenName = match?.[1];
+        if (screenName) {
           autoScreenMapCache[screenName] = cleanPath;
           if (screenName.endsWith("Screen")) {
             const shortName = screenName.replace(/Screen$/, "");
@@ -99,7 +112,9 @@ let currentActivePath = "";
  * Traverses React Navigation state to extract the full hierarchy path
  * e.g. ["MainApp", "Social", "SocialScreen"]
  */
-export function getNavigationPath(state: any): string[] {
+export function getNavigationPath(
+  state: NavigationState | PartialState<NavigationState> | undefined,
+): string[] {
   if (!state || !state.routes || state.routes.length === 0) return [];
   const index = typeof state.index === "number" ? state.index : state.routes.length - 1;
   const route = state.routes[index];
@@ -109,12 +124,11 @@ export function getNavigationPath(state: any): string[] {
 
   if (route.state) {
     path.push(...getNavigationPath(route.state));
-  } else if (
-    route.params &&
-    typeof route.params === "object" &&
-    typeof (route.params as any).screen === "string"
-  ) {
-    path.push((route.params as any).screen);
+  } else {
+    const params = route.params as Record<string, unknown> | undefined;
+    if (params && typeof params.screen === "string") {
+      path.push(params.screen);
+    }
   }
 
   return path;
@@ -124,7 +138,7 @@ export function getNavigationPath(state: any): string[] {
  * Logs the current screen, its file path, and hierarchy path to console.log
  */
 export function logScreenNavigation(
-  navigationRef: React.RefObject<NavigationContainerRef<any> | null>,
+  navigationRef: React.RefObject<NavigationContainerRef<RootStackParamList> | null>,
 ): void {
   if (!__DEV__) return;
   if (!navigationRef.current) return;

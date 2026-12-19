@@ -22,7 +22,7 @@ const CARD_HEIGHT = 200;
  */
 function RecentlyReleased(): React.ReactElement {
   const { t } = useTranslation();
-  const { games, isLoading, error } = useRecentlyReleased();
+  const { games, isLoading, error, errorKind, isRefetching, refetch } = useRecentlyReleased();
 
   const styles = useThemeStyles(() => ({
     headerContainer: {
@@ -52,6 +52,9 @@ function RecentlyReleased(): React.ReactElement {
       games={games}
       isLoading={isLoading}
       error={error}
+      errorKind={errorKind}
+      onRetry={() => refetch(true)}
+      retrying={isRefetching}
       renderCard={renderCard}
       renderSkeletonItem={renderSkeletonItem}
       skeletonWithKeyExtractor

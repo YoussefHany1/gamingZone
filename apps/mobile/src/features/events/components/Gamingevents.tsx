@@ -1,5 +1,5 @@
 import { GestureScrollView } from "@/src/components/GestureScrollView";
-import React, { useCallback, useRef, memo } from "react";
+import React, { useCallback, useRef, memo, useEffect } from "react";
 import CustomText from "@/src/components/CustomText";
 import { View, Pressable, StyleSheet, Dimensions } from "react-native";
 import type { ListRenderItemInfo } from "@shopify/flash-list";
@@ -267,17 +267,35 @@ const SKELETON_DATA: SkeletonItem[] = Array.from({ length: 3 }, (_, i) => ({
 
 // GamingEvents
 
-function GamingEvents(): React.ReactElement | null {
+type GamingEventsProps = {
+  refreshToken?: number | undefined;
+};
+
+function GamingEvents({ refreshToken = 0 }: GamingEventsProps): React.ReactElement | null {
   const { t } = useTranslation();
 
   const {
     data: events,
     isLoading,
     error,
+    errorKind,
+    isRefetching,
+    refetch,
   } = useCachedData<GamingEvent[]>(STORAGE_KEY, fetchGamingEvents, []);
+
+  // Pull-to-refresh: force past TTL on refreshToken change
+  const isFirstToken = useRef(true);
+  useEffect(() => {
+    if (isFirstToken.current) {
+      isFirstToken.current = false;
+      return;
+    }
+    refetch(true);
+  }, [refreshToken, refetch]);
 
   const eventsToShow: GamingEvent[] = events ?? [];
   const isActuallyLoading = isLoading && eventsToShow.length === 0;
+  const hasError = !!error || (errorKind !== "none" && eventsToShow.length === 0);
 
   //  All hooks must be called before any early return (Rules of Hooks)
   const renderItem = useCallback(
@@ -292,7 +310,7 @@ function GamingEvents(): React.ReactElement | null {
   const keyExtractorSkeleton = useCallback((item: SkeletonItem) => String(item.id), []);
 
   // Hide the entire section when data loaded successfully but array is empty
-  if (!isLoading && !error && eventsToShow.length === 0) return null;
+  if (!isLoading && !hasError && eventsToShow.length === 0) return null;
 
   return (
     <View style={staticStyles.container}>
@@ -316,13 +334,20 @@ function GamingEvents(): React.ReactElement | null {
         />
       )}
 
-      {error && (
+      {hasError && (
         <View style={staticStyles.errorWrapper}>
-          <ErrorState message={t("games.list.serverError")} />
+          <ErrorState
+            message={
+              errorKind === "offline" ? t("common.noInternet") : t("games.list.serverError")
+            }
+            onRetry={() => refetch(true)}
+            retrying={isRefetching}
+            showContactButton={errorKind !== "offline"}
+          />
         </View>
       )}
 
-      {!error && (
+      {!hasError && (
         <FlashList
           renderScrollComponent={GestureScrollView}
           data={eventsToShow}

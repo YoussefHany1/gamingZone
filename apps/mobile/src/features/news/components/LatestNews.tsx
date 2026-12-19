@@ -27,8 +27,15 @@ import { useThemeColors } from "@/src/hooks/useTheme";
 import { useThemeStyles } from "@/src/hooks/useThemeStyles";
 import { useBottomInset } from "@/src/hooks/useBottomInset";
 import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { getArticleSummary } from "@gaming-zone/utils";
-import type { Article, NewsItemProps, LatestNewsProps, RssFeedSource } from "../types";
+import type {
+  Article,
+  NewsItemProps,
+  LatestNewsProps,
+  RssFeedSource,
+  RootParamList,
+} from "../types";
 import { useScrollDirection } from "@/src/hooks/useScrollDirection";
 
 interface PaginationMetrics {
@@ -157,7 +164,7 @@ const NewsItem = memo(function NewsItem({
       left: 15,
       fontSize: 10,
       marginTop: 8,
-      color: c.text,
+      color: c.onAccent,
       backgroundColor: c.overlay,
       paddingHorizontal: 7,
       borderRadius: 6,
@@ -351,7 +358,7 @@ function LatestNews({
   feedReady = true,
   languageFilter,
 }: LatestNewsProps) {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootParamList>>();
   const { t } = useTranslation();
   const listRef = useRef<FlashListRef<Article>>(null);
   const { onScroll } = useScrollDirection();
@@ -523,6 +530,8 @@ function LatestNews({
     total: feedTotal,
     loading: feedLoading,
     error,
+    errorKind,
+    isRefetching,
     refetch,
   } = useFeed(
     feedCategory,
@@ -598,7 +607,14 @@ function LatestNews({
   // Navigate to the article detail screen
   const handlePressArticle = useCallback(
     (item: Article): void => {
-      navigation.navigate("NewsDetails", { article: item });
+      const { id, ...rest } = item;
+      const articleId = id != null ? String(id) : rest.$id;
+      navigation.navigate("NewsDetails", {
+        article: {
+          ...rest,
+          id: articleId,
+        },
+      });
     },
     [navigation],
   );
@@ -850,13 +866,20 @@ function LatestNews({
     );
   }
 
-  if (error && articles.length === 0) {
+  if ((error || errorKind !== "none") && articles.length === 0) {
     return (
       <View style={styles.container}>
         {/* Keep the source + platform selectors visible: a failing filtered
             query must not trap the user without a way back to "All". */}
         {headerComponent}
-        <ErrorState message={t("news.fetchError")} />
+        <ErrorState
+          message={
+            errorKind === "offline" ? t("common.noInternet") : t("news.fetchError")
+          }
+          onRetry={() => refetch(true)}
+          retrying={isRefetching}
+          showContactButton={errorKind !== "offline"}
+        />
       </View>
     );
   }
@@ -870,7 +893,7 @@ function LatestNews({
         ) : (
           <View>
             {listData.map((item, index) => (
-              <Fragment key={item.$id}>{renderItem({ item, index } as any)}</Fragment>
+              <Fragment key={item.$id}>{renderItem({ item, index, target: "Cell" })}</Fragment>
             ))}
           </View>
         )}

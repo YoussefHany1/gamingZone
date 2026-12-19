@@ -71,6 +71,7 @@ export interface UseFeedResult {
   loading: boolean;
   isRefetching: boolean;
   error: Error | null;
+  errorKind: "none" | "offline" | "server";
   refetch: (forceRefresh?: boolean) => Promise<void>;
 }
 
@@ -188,6 +189,7 @@ export default function useFeed(
     isLoading: loading,
     isRefetching,
     error,
+    errorKind,
     refetch,
     setData,
   } = useCachedData<FetchResponse>(
@@ -260,5 +262,5 @@ export default function useFeed(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [category, siteName, page, limit, activeLanguage, platform, setData]);
 
-  return { articles, total, loading, isRefetching, error, refetch };
+  return { articles, total, loading, isRefetching, error, errorKind, refetch };
 }

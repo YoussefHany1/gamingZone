@@ -35,7 +35,7 @@ if (firebaseState.enabled) {
 }
 
 type FreeGameData = NormalizedGame & {
-  igdb_game_id?: string | null;
+  igdb_game_id?: number | null;
   notificationSent?: boolean;
   /** Manual Appwrite override; the cron job must never flip this back. */
   isVisible?: boolean;

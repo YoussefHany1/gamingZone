@@ -2,7 +2,6 @@ import React from "react";
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   TouchableWithoutFeedback,
   View,
@@ -75,7 +74,7 @@ export default function GameBottomSheet({
         <TouchableWithoutFeedback onPress={onClose}>
           <View style={styles.backdropSpacer} />
         </TouchableWithoutFeedback>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <KeyboardAvoidingView behavior="padding">
           <View style={styles.sheet}>
             <View style={styles.handle} />
             <ScrollView

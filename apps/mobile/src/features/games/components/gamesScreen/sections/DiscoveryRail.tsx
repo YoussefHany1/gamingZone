@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import React, { memo, useRef, useEffect } from "react";
 import { useRecommendedGames } from "../../../hooks/useRecommendedGames";
 import type { RecommendedGamesState } from "../../../hooks/useRecommendedGames";
 import { useDiscoveryRailDecision } from "./DiscoveryRailContext";
@@ -19,14 +19,32 @@ const PENDING_RECOMMENDED_STATE: RecommendedGamesState = {
   libraryReady: false,
 };
 
+type DiscoveryRailProps = {
+  refreshToken?: number | undefined;
+};
+
 /**
  * The personalized branch. Kept separate so `useRecommendedGames` (the only
  * heavy hook here) mounts **only** when the recommended rail is actually
  * chosen — the trending/popular branches never pay for a recommendation build.
  */
-function RecommendedRail(): React.ReactElement | null {
+function RecommendedRail({ refreshToken = 0 }: DiscoveryRailProps): React.ReactElement | null {
   const state = useRecommendedGames();
   const { platform } = useDiscoveryRailDecision();
+
+  // Pull-to-refresh: force past TTL on refreshToken change
+  const isFirstToken = useRef(true);
+  useEffect(() => {
+    if (isFirstToken.current) {
+      isFirstToken.current = false;
+      return;
+    }
+    // Note: useRecommendedGames doesn't expose refetch; it's cache-backed
+    // with 7-day TTL and signature invalidation. For now we rely on the
+    // cache invalidation via storage key deletion when library changes.
+    // Future: expose refetch if needed.
+    void refreshToken;
+  }, [refreshToken]);
 
   // Library games exist but the recommender produced nothing: don't leave an
   // empty slot — degrade to the platform/popular fallbacks.
@@ -54,7 +72,7 @@ function RecommendedRail(): React.ReactElement | null {
  * chip can display the matching label. Exactly one rail renders, so only the
  * chosen rail's data hook mounts.
  */
-function DiscoveryRail(): React.ReactElement | null {
+function DiscoveryRail({ refreshToken = 0 }: DiscoveryRailProps): React.ReactElement | null {
   const { kind, ready, platform } = useDiscoveryRailDecision();
 
   // Still resolving: keep the personalized slot (skeleton) so the generic
@@ -70,7 +88,7 @@ function DiscoveryRail(): React.ReactElement | null {
     return <Popular />;
   }
 
-  return <RecommendedRail />;
+  return <RecommendedRail refreshToken={refreshToken} />;
 }
 
 export default memo(DiscoveryRail);

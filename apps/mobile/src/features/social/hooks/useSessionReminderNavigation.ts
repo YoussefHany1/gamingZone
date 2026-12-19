@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import * as Notifications from "expo-notifications";
 import type { NavigationContainerRef } from "@react-navigation/native";
-import type { RootStackParamList } from "@/src/App";
+import type { RootStackParamList } from "@/src/navigation/navigationTypes";
 import { logger } from "@/src/lib/logger";
 import {
   SESSION_REMINDER_DATA_TYPE,

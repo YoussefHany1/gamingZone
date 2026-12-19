@@ -4,6 +4,7 @@ import { Query } from "react-native-appwrite";
 import { databases } from "../lib/appwrite";
 import { APPWRITE_DATABASE_ID } from "../lib/config";
 import useCachedData from "./useCachedData";
+import type { CacheErrorKind } from "./useCachedData";
 
 // Fetches and caches the full list of RSS sources, grouped by category.
 
@@ -36,6 +37,8 @@ export interface UseRssFeedsResult {
   rssFeeds: RssFeedMap;
   loading: boolean;
   error: Error | null;
+  errorKind: CacheErrorKind;
+  isRefetching: boolean;
   refetch: (forceRefresh?: boolean) => Promise<void>;
 }
 
@@ -82,6 +85,8 @@ const useRssFeeds = (): UseRssFeedsResult => {
     data: rssFeeds,
     isLoading: loading,
     error,
+    errorKind,
+    isRefetching,
     refetch,
   } = useCachedData<RssFeedMap>(CACHE_KEY, fetchFeeds, [], CACHE_TTL_MS);
 
@@ -89,6 +94,8 @@ const useRssFeeds = (): UseRssFeedsResult => {
     rssFeeds: rssFeeds ?? {},
     loading,
     error,
+    errorKind,
+    isRefetching,
     refetch,
   };
 };

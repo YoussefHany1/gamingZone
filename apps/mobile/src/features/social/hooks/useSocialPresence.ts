@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import firestore from "@react-native-firebase/firestore";
 import { logger } from "@/src/lib/logger";
 import { isPresenceFresh } from "../lib/presence";
+import { useIsFocused } from "@react-navigation/native";
 
 export type PresenceEntry = {
   online: boolean;
@@ -40,6 +41,7 @@ export function useSocialPresence(friendUids: string[]): Record<string, Presence
     [friendUids],
   );
   const [presence, setPresence] = useState<Record<string, PresenceEntry>>({});
+  const isFocused = useIsFocused();
 
   useEffect(() => {
     const ids = key ? key.split("|") : [];
@@ -106,12 +108,16 @@ export function useSocialPresence(friendUids: string[]): Record<string, Presence
       timer = undefined;
     };
 
-    if (AppState.currentState === "active") {
+    // Only poll when the social screen is focused AND the app is active.
+    // This avoids unnecessary Firestore reads when the user is on a different tab.
+    const shouldPoll = isFocused && AppState.currentState === "active";
+    if (shouldPoll) {
       startRefresh();
     }
 
     const appStateSubscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") {
+      const nowShouldPoll = isFocused && state === "active";
+      if (nowShouldPoll) {
         startRefresh();
       } else {
         stopRefresh();
@@ -125,7 +131,7 @@ export function useSocialPresence(friendUids: string[]): Record<string, Presence
     };
     // `ids` is derived from `key`; keying the effect on the string keeps the
     // subscription stable across parent re-renders.
-  }, [key]);
+  }, [key, isFocused]);
 
   return presence;
 }

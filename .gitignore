@@ -56,7 +56,6 @@ apps/backend/functions/**/.appwrite/
 google-services.json
 firebase.json
 firebase.js
-firestore.rules
 firebase-*.json
 serviceAccountKey.json
 # Downloaded Firebase service-account credentials (contain a private key)

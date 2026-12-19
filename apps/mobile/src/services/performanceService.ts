@@ -11,7 +11,7 @@
  *   games_search
  *   steam_sync
  */
-import perf from "@react-native-firebase/perf";
+import perf, { FirebasePerformanceTypes } from "@react-native-firebase/perf";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -44,14 +44,15 @@ export async function withTrace<T>(
   operation: () => Promise<T>,
   attributes?: Record<string, string>,
 ): Promise<T> {
-  let trace: any = null;
+  let trace: FirebasePerformanceTypes.Trace | null = null;
 
   try {
-    trace = await perf().startTrace(name);
+    const startedTrace = await perf().startTrace(name);
+    trace = startedTrace;
 
     if (attributes) {
       Object.entries(attributes).forEach(([key, value]) => {
-        trace.putAttribute(key, value);
+        startedTrace.putAttribute(key, value);
       });
     }
   } catch (e) {

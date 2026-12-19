@@ -65,9 +65,9 @@ export function parseRequirementsValue(
   const recommended =
     value.recommended && isRequirementRows(value.recommended) ? value.recommended : [];
   const rtMinimum =
-    (value as any).rtMinimum && isRequirementRows((value as any).rtMinimum) ? (value as any).rtMinimum : [];
+    value.rtMinimum && isRequirementRows(value.rtMinimum) ? value.rtMinimum : [];
   const rtUltra =
-    (value as any).rtUltra && isRequirementRows((value as any).rtUltra) ? (value as any).rtUltra : [];
+    value.rtUltra && isRequirementRows(value.rtUltra) ? value.rtUltra : [];
   if (minimum.length === 0 && recommended.length === 0 && rtMinimum.length === 0 && rtUltra.length === 0) return null;
 
   return { minimum, recommended, ...(rtMinimum.length > 0 ? { rtMinimum } : {}), ...(rtUltra.length > 0 ? { rtUltra } : {}) } as PcRequirements;

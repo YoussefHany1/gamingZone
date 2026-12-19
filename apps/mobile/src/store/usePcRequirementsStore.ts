@@ -174,19 +174,16 @@ async function flushPending(): Promise<void> {
   const now = Date.now();
   const ids = [...pendingIds].filter((id) => {
     if (isCached(id)) {
+      // Cached (fresh) entries should NOT be refetched just because they lack
+      // RT fields. The RT data is a nice-to-have enhancement; the core
+      // requirements are already available. Refetching on every flush was
+      // causing unnecessary repeat requests for games that already had data.
       const cached = cacheEntry(id);
-      // If cached entry doesn't have RT requirements but might need them, still fetch
-      const req = cached?.requirements as any;
-      if (req && (req.rtMinimum || req.rtUltra)) {
-        setReady(id, req ?? null);
-        return false;
-      } else if (cached?.requirements) {
-        // Has basic requirements cached, but might be missing RT data - fetch to update
-        // Don't return false, let it fetch
-      } else {
-        setReady(id, cached?.requirements ?? null);
+      if (cached?.requirements) {
+        setReady(id, cached.requirements);
         return false;
       }
+      // If somehow cached but no requirements object, fall through to refetch
     }
     if (inFlightIds.has(id)) return false;
     const retryAt = retryAfter.get(id);
@@ -223,20 +220,14 @@ export const usePcRequirementsStore = create<PcRequirementsState>()((set, get) =
     if (existing?.status === "ready" && isCached(gameId)) return;
 
     // A fresh cache entry paints immediately without waiting for the debounce.
+    // Cached entries (with or without RT data) should NOT trigger a refetch.
+    // RT fields are optional enhancements; the core requirements are sufficient.
     if (isCached(gameId)) {
       const cached = cacheEntry(gameId);
-      const req = cached?.requirements as any;
-      if (req && (req.rtMinimum || req.rtUltra)) {
-        setReady(gameId, req ?? null);
-        return;
-      }
-      // Missing RT data - continue to fetch to update
       if (cached?.requirements) {
-        // Don't return, allow fetch to get updated data
-      } else {
-        setReady(gameId, cached?.requirements ?? null);
-        return;
+        setReady(gameId, cached.requirements);
       }
+      return;
     }
 
     if (inFlightIds.has(gameId)) return;

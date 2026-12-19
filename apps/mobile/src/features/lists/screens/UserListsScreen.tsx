@@ -25,14 +25,9 @@ import { useDeferredMount } from "../hooks/useDeferredMount";
 import { useListDisplayName } from "../hooks/useListDisplayName";
 import { AD_INTERVAL } from "../constants";
 import type { UserList } from "../types";
+import type { SettingsStackParamList } from "@/src/navigation/navigationTypes";
 
-// Local navigation shape for this screen only — intentionally kept separate
-// from the `StackParamList` in `../types`, which describes UserGamesScreen.
-type StackParamList = {
-  UserListsScreen: undefined;
-  UserGamesScreen: { listId: string; listName: string };
-};
-type Props = NativeStackScreenProps<StackParamList, "UserListsScreen">;
+type Props = NativeStackScreenProps<SettingsStackParamList, "UserListsScreen">;
 
 const UserListsScreen = ({ navigation }: Props) => {
   const { user, isAnonymous } = useAuthUser();

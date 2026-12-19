@@ -32,6 +32,9 @@ export type TabbedNewsSectionProps = {
   tabs: readonly NewsTabKey[];
   /** Tab to activate, requested externally (quick-action chips). */
   tabRequest?: string | undefined;
+  /** Bumped by HomeScreen on pull-to-refresh. Section key is now stable so this
+   *  is for future refetch wiring (feeds use own cache/TTL). */
+  refreshToken?: number | undefined;
 };
 
 /** `ReleaseCalendar` wrapper that re-fetches on `refreshToken` instead of remounting. */

@@ -33,12 +33,12 @@ const sortByReleaseDate = (games: Game[]): Game[] => {
  * surface.
  */
 export function useMostAnticipated() {
-  const { games, isLoading, error } = useSectionFeed(
+  const { games, isLoading, error, errorKind, isRefetching, refetch } = useSectionFeed(
     STORAGE_KEY,
     fetchMostAnticipatedGames,
   );
 
   const sortedGames = useMemo(() => sortByReleaseDate(games ?? []), [games]);
 
-  return { games: sortedGames, isLoading, error };
+  return { games: sortedGames, isLoading, error, errorKind, isRefetching, refetch };
 }

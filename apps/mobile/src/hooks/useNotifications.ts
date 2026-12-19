@@ -95,33 +95,18 @@ const useNotifications = (user: FirebaseAuthTypes.User | null | undefined): void
   const sessionRemindersChannelName = useSessionRemindersChannelName();
   const { i18n, t } = useTranslation();
 
+  const uid = user && !user.isAnonymous ? user.uid : undefined;
+  const isAnonymous = user?.isAnonymous ?? false;
+
+  // ---------------------------------------------------------------------------
+  // Effect A — Android channel display names follow the active language.
+  // Re-submitting a channel with the same id updates its name on Android, so
+  // this only needs to run when channel names / language change. It never
+  // touches Firestore or FCM.
+  // ---------------------------------------------------------------------------
   useEffect(() => {
-    if (!user) return;
-
-    let cancelled = false;
-
-    /**
-     * True while `user` is still the signed-in (non-anonymous) Firebase user.
-     * Guards every async step so a logout mid-setup can never fire Firestore
-     * requests with a stale uid / mismatched auth token.
-     */
-    const isSessionValid = (): boolean => {
-      const currentUser = auth().currentUser;
-      return !!currentUser && !currentUser.isAnonymous && currentUser.uid === user.uid;
-    };
-
-    let unsubscribeOnMessage: Unsubscribe | undefined;
-    let unsubscribeTokenRefresh: Unsubscribe | undefined;
-
-    // Guests keep foreground-notification presentation, but skip all
-    // Firestore token/preference syncing: their session is ephemeral and any
-    // sync right after a logout races against Firestore picking up the fresh
-    // anonymous credentials -> firestore/permission-denied noise.
-    const isGuest = user.isAnonymous;
-
-    const setup = async (): Promise<void> => {
+    const setupChannels = async (): Promise<void> => {
       try {
-        // Ensure the Android notification channel exists before doing anything else.
         await Notifications.setNotificationChannelAsync(NEWS_CHANNEL_ID, {
           ...NEWS_CHANNEL_BASE,
           name: newsChannelName,
@@ -134,32 +119,71 @@ const useNotifications = (user: FirebaseAuthTypes.User | null | undefined): void
           ...NEWS_CHANNEL_BASE,
           name: sessionRemindersChannelName,
         });
+      } catch (error) {
+        logger.error("[useNotifications] Channel setup error:", error);
+      }
+    };
+    setupChannels();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newsChannelName, sessionRemindersChannelName]);
 
-        if (!isGuest) {
-          const authStatus = await messaging().requestPermission();
-          const isAuthorized =
-            authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-            authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+  // ---------------------------------------------------------------------------
+  // Effect B — Auth-bound session work: permission, token registration,
+  // preference sync, and token-refresh listener. Anchored solely to uid (set
+  // only for signed-in, non-anonymous users) so a language change does not
+  // re-request permission, re-save the token, or re-sync preferences.
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    if (!uid) return;
 
-          if (!isAuthorized) return;
+    let cancelled = false;
+    let unsubscribeOnMessage: Unsubscribe | undefined;
+    let unsubscribeTokenRefresh: Unsubscribe | undefined;
 
-          // Bail out if the session changed while requesting permission.
+    /**
+     * True while `user` is still the signed-in (non-anonymous) Firebase user.
+     * Guards every async step so a logout mid-setup can never fire Firestore
+     * requests with a stale uid / mismatched auth token.
+     */
+    const isSessionValid = (): boolean => {
+      const currentUser = auth().currentUser;
+      return !!currentUser && !currentUser.isAnonymous && currentUser.uid === uid;
+    };
+
+    const setup = async (): Promise<void> => {
+      try {
+        const authStatus = await messaging().requestPermission();
+        const isAuthorized =
+          authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
+          authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+
+        if (!isAuthorized) return;
+
+        // Bail out if the session changed while requesting permission.
+        if (cancelled || !isSessionValid()) return;
+
+        // Register token and sync topic subscriptions with stored preferences.
+        const token = await messaging().getToken();
+        if (cancelled || !isSessionValid()) return;
+        await NotificationService.saveFCMToken(uid, token);
+        if (cancelled || !isSessionValid()) return;
+        await NotificationService.saveUserLanguage(uid, i18n.language);
+
+        const preferences = await NotificationService.getUserPreferences(uid);
+        if (cancelled || !isSessionValid()) return;
+        await NotificationService.syncUserPreferences(uid, preferences);
+        if (cancelled || !isSessionValid()) return;
+
+        // Keep the stored token current when FCM rotates it.
+        unsubscribeTokenRefresh = messaging().onTokenRefresh(async (newToken: string) => {
           if (cancelled || !isSessionValid()) return;
+          await NotificationService.saveFCMToken(uid, newToken);
+        });
 
-          // Register token and sync topic subscriptions with stored preferences.
-          const token = await messaging().getToken();
-          if (cancelled || !isSessionValid()) return;
-          await NotificationService.saveFCMToken(user.uid, token);
-          await NotificationService.saveUserLanguage(user.uid, i18n.language);
-
-          const preferences = await NotificationService.getUserPreferences(user.uid);
-          if (cancelled || !isSessionValid()) return;
-          await NotificationService.syncUserPreferences(user.uid, preferences);
-        }
-
-        // Foreground message handler — present silent messages are skipped.
+        // Foreground message presentation — skips data-only messages.
         unsubscribeOnMessage = messaging().onMessage(
           async (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => {
+            if (cancelled || !isSessionValid()) return;
             try {
               const title =
                 remoteMessage.notification?.title ??
@@ -204,20 +228,12 @@ const useNotifications = (user: FirebaseAuthTypes.User | null | undefined): void
             }
           },
         );
-
-        // Keep the stored token current when FCM rotates it.
-        unsubscribeTokenRefresh = messaging().onTokenRefresh(async (newToken: string) => {
-          // Session may have ended between the rotation and this callback.
-          if (cancelled || !isSessionValid()) return;
-          await NotificationService.saveFCMToken(user.uid, newToken);
-        });
       } catch (error) {
         logger.error("[useNotifications] FCM setup error:", error);
       }
     };
 
-    // Defer FCM setup until after app startup interactions are done
-    // so it doesn't compete with rendering on weak devices.
+    // Defer until after startup interactions so it doesn't compete with first render.
     const task = runAfterInteractions(() => {
       setup();
     });
@@ -228,10 +244,74 @@ const useNotifications = (user: FirebaseAuthTypes.User | null | undefined): void
       unsubscribeOnMessage?.();
       unsubscribeTokenRefresh?.();
     };
-    // newsChannelName / sessionRemindersChannelName re-run setup so the OS
-    // channel display names follow a language change (Android applies the new
-    // name to the existing channel).
-  }, [user, newsChannelName, sessionRemindersChannelName, i18n.language, t]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid]);
+
+  // ---------------------------------------------------------------------------
+  // Effect C — Foreground message listener is cheap and independent of
+  // Firestore/FCM sync, so it is owned by the auth-bound effect above (same
+  // lifecycle/cleanup). Guests keep foreground presentation while skipping
+  // the Effect B sync path entirely.
+  // ---------------------------------------------------------------------------
+  useEffect(() => {
+    if (!user || !isAnonymous) return;
+
+    let cancelled = false;
+
+    const unsubscribeOnMessage = messaging().onMessage(
+      async (remoteMessage: FirebaseMessagingTypes.RemoteMessage) => {
+        if (cancelled) return;
+        try {
+          const title =
+            remoteMessage.notification?.title ??
+            (remoteMessage.data?.["title"] as string | undefined);
+
+          // Skip data-only messages without a visible title.
+          if (!title) return;
+
+          const body =
+            remoteMessage.notification?.body ??
+            (remoteMessage.data?.["body"] as string | undefined) ??
+            "";
+
+          const imageUrl = extractImageUrl(remoteMessage);
+
+          await Notifications.scheduleNotificationAsync({
+            content: {
+              title,
+              body,
+              data: (remoteMessage.data as Record<string, unknown>) ?? {},
+              sound: true,
+              badge: 1,
+              categoryIdentifier: NEWS_CHANNEL_ID,
+              ...(imageUrl && {
+                attachments: [
+                  {
+                    url: imageUrl,
+                    identifier: "news-image",
+                    type: "image",
+                    typeHint: "image",
+                  },
+                ],
+              }),
+            },
+            trigger: null,
+          });
+        } catch (err) {
+          logger.error(
+            "[useNotifications] Failed to present foreground notification:",
+            err,
+          );
+        }
+      },
+    );
+
+    return () => {
+      cancelled = true;
+      unsubscribeOnMessage();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 };
 
 export default useNotifications;

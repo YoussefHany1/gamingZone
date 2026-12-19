@@ -36,6 +36,7 @@ function TabbedNewsSection({
   website,
   tabs,
   tabRequest,
+  refreshToken,
 }: TabbedNewsSectionProps): React.ReactElement {
   const { t } = useTranslation();
   const { platform, resolved } = useNewsPlatformFilter();
@@ -45,6 +46,10 @@ function TabbedNewsSection({
   // "All platforms" (i.e. the user has no profile platform yet) gets the
   // generic header; a personalised platform keeps the "your news" wording.
   const showGenericHeader = resolved && platform === "all";
+
+  // Future refetch wiring: feed caches have their own TTL/realtime.
+  // If needed, refreshToken can be forwarded to NewsSection/LatestNews/useFeed.
+  void refreshToken;
 
   useEffect(() => {
     // Validated against this instance's tabs: a chip request for a tab in

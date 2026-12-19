@@ -124,6 +124,9 @@ const Slide = memo<SlideProps>(({ item, onPress }) => {
       alignItems: "center",
       marginTop: 4,
     },
+    playIcon: {
+      marginRight: 6,
+    },
     subtitle: {
       color: c.textMuted,
       fontWeight: "200",
@@ -169,12 +172,12 @@ const Slide = memo<SlideProps>(({ item, onPress }) => {
           <CustomText style={styles.title} numberOfLines={2}>
             {item.name}
           </CustomText>
-          <View style={styles.playRow}>
-            <CirclePlay size={18} color={colors.accentText}style={{ marginRight: 6 }} />
-            <CustomText style={styles.subtitle} numberOfLines={1}>
-              {t("home.slideshow.subtitle")}
-            </CustomText>
-          </View>
+      <View style={styles.playRow}>
+        <CirclePlay size={18} color={colors.accentText} style={styles.playIcon} />
+        <CustomText style={styles.subtitle} numberOfLines={1}>
+          {t("home.slideshow.subtitle")}
+        </CustomText>
+      </View>
         </View>
       </View>
     </Pressable>
@@ -231,7 +234,18 @@ Pagination.displayName = "Pagination";
 
 // Slideshow
 
-function Slideshow(): React.ReactElement {
+type SlideshowProps = {
+  /**
+   * Bumped by HomeScreen on pull-to-refresh, which drives `refetch(true)`.
+   * The section does NOT remount on refresh — remounting would re-run
+   * useCachedData's mount effect with forceRefresh=false, falling back to
+   * the cached (stale) payload instead of hitting the network.
+   */
+  refreshToken?: number | undefined;
+};
+
+function Slideshow({ refreshToken = 0 }: SlideshowProps): React.ReactElement {
+  const { t } = useTranslation();
   const adsEnabled = useAdsEnabled();
   const isFocused = useIsFocused();
   const [isAppActive, setIsAppActive] = useState(AppState.currentState === "active");
@@ -250,7 +264,8 @@ function Slideshow(): React.ReactElement {
       flex: 1,
     },
     errorWrapper: {
-      height: 70,
+      minHeight: 220,
+      justifyContent: "center",
     },
     modalOverlay: {
       flex: 1,
@@ -269,11 +284,23 @@ function Slideshow(): React.ReactElement {
     },
   }));
 
-  const { data, isLoading, error } = useCachedData<Game[]>(
+  const { data, isLoading, error, errorKind, isRefetching, refetch } = useCachedData<Game[]>(
     STORAGE_KEY,
     fetchLatestTrailers,
     [],
   );
+
+  // Pull-to-refresh has to force past the TTL. The first run is skipped:
+  // the hook's own mount effect already fetches, and calling refetch here
+  // too would double the request on every screen open.
+  const isFirstToken = useRef(true);
+  useEffect(() => {
+    if (isFirstToken.current) {
+      isFirstToken.current = false;
+      return;
+    }
+    refetch(true);
+  }, [refreshToken, refetch]);
 
   const trailers = Array.isArray(data)
     ? data.filter((item) => !!getTrailerVideoId(item))
@@ -317,10 +344,22 @@ function Slideshow(): React.ReactElement {
 
   if (isLoading) return <SkeletonSlideshow />;
 
-  if (error || trailers.length === 0) {
+  const hasError = !!error || trailers.length === 0;
+
+  if (hasError) {
+    const message = errorKind === "offline"
+      ? t("common.noInternet")
+      : error
+        ? t("games.list.serverError")
+        : t("games.list.noResults");
     return (
       <View style={styles.errorWrapper}>
-        {/* <ErrorState message={t("home.slideshow.error")} /> */}
+        <ErrorState
+          message={message}
+          {...(error || errorKind !== "none" ? { onRetry: () => refetch(true) } : {})}
+          retrying={isRefetching}
+          showContactButton={errorKind !== "offline" && !!error}
+        />
       </View>
     );
   }

@@ -73,6 +73,7 @@ const SuggestionRow = React.memo<RowProps>(({ item, onPress }) => {
       onPress={handlePress}
       android_ripple={{ color: "rgba(128,128,128,0.25)", borderless: false }}
       accessibilityRole="button"
+      accessibilityLabel={item.name}
     >
       {coverUri ? (
         <AppImage

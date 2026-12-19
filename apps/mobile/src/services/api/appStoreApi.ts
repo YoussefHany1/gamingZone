@@ -9,6 +9,7 @@
  * runtime and are never persisted.
  */
 import axios from "axios";
+import { logger } from "@/src/lib/logger";
 import type { StorePrice, Website } from "@/src/features/games/types";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -77,7 +78,8 @@ export async function fetchAppStorePrice(
       isOnSale: false,
       url: appleWebsite.url,
     };
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[appStoreApi] iTunes lookup failed", error);
     return null;
   }
 }

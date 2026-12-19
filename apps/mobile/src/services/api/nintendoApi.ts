@@ -7,6 +7,7 @@
  * Prices are fetched at runtime and are never persisted.
  */
 import apiClient from "./client";
+import { logger } from "@/src/lib/logger";
 import type { StorePrice, Website } from "@/src/features/games/types";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -87,7 +88,8 @@ export async function fetchNintendoPrice(
         nintendoWebsite?.url ??
         "https://www.nintendo.com/us/store/all-games/",
     };
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[nintendoApi] fetchNintendoPrice failed", error);
     return null;
   }
 }

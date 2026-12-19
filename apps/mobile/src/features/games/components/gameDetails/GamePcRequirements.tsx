@@ -9,7 +9,7 @@ import GamePcRequirementsSkeleton from "../../skeleton/gameDetails/GamePcRequire
 import GameCompatibilityCard from "./GameCompatibilityCard";
 import { usePcCompatibility } from "@/src/features/pcSpecs/hooks/usePcCompatibility";
 import { usePcSpecsStore } from "@/src/store/usePcSpecsStore";
-import type { GamePcRequirementsProps, PcRequirementsTab as Tab } from "../../types";
+import type { GamePcRequirementsProps, PcRequirementsTab as Tab, SpecRow } from "../../types";
 
 const GamePcRequirements: React.FC<
   GamePcRequirementsProps & { gameId?: number; firstReleaseDate?: number | null }
@@ -93,8 +93,8 @@ const GamePcRequirements: React.FC<
   // Determine available tabs
   const hasMin = (pcRequirements?.minimum?.length ?? 0) > 0;
   const hasRec = (pcRequirements?.recommended?.length ?? 0) > 0;
-  const hasRtMin = ((pcRequirements as any)?.rtMinimum?.length ?? 0) > 0;
-  const hasRtUltra = ((pcRequirements as any)?.rtUltra?.length ?? 0) > 0;
+  const hasRtMin = (pcRequirements?.rtMinimum?.length ?? 0) > 0;
+  const hasRtUltra = (pcRequirements?.rtUltra?.length ?? 0) > 0;
 
   // Adjust active tab if current is not available
   let currentTab = activeTab;
@@ -122,8 +122,8 @@ const GamePcRequirements: React.FC<
       : currentTab === "rec"
         ? (pcRequirements?.recommended ?? [])
         : currentTab === "rtmin"
-          ? ((pcRequirements as any)?.rtMinimum ?? [])
-          : ((pcRequirements as any)?.rtUltra ?? []);
+          ? (pcRequirements?.rtMinimum ?? [])
+          : (pcRequirements?.rtUltra ?? []);
 
   return (
     <View style={styles.wrapper}>
@@ -216,7 +216,7 @@ const GamePcRequirements: React.FC<
 
           {/* Spec rows */}
           <View style={styles.specContainer}>
-            {activeRows.map((row: any, i: number) => (
+            {activeRows.map((row: SpecRow, i: number) => (
               <View
                 key={i}
                 style={[

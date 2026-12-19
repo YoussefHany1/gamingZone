@@ -122,7 +122,7 @@ const DropdownPicker: React.FC<DropdownPickerProps> = (props) => {
       borderRadius: 8,
     },
     closeButtonText: {
-      color: c.text,
+      color: c.onAccent,
       fontSize: 18,
       fontWeight: "bold",
     },

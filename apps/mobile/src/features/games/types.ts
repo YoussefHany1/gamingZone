@@ -15,7 +15,7 @@ import type {
   Website,
 } from "@gaming-zone/core";
 import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-navigation/native-stack";
-import type { StyleProp, ViewStyle } from "react-native";
+import type { DimensionValue, StyleProp, ViewStyle } from "react-native";
 import type { Models } from "react-native-appwrite";
 import type { SharedValue } from "react-native-reanimated";
 
@@ -35,7 +35,7 @@ export type GamesStackParamList = {
     gameName?: string;
     apiUrl?: string;
     source?: string;
-  };
+  } | undefined;
 };
 
 // --- IGDB raw shapes ---
@@ -327,7 +327,7 @@ export type Props = NativeStackScreenProps<GamesStackParamList, "GameDetails">;
 
 export type SkeletonBarProps = {
   shimmer: SharedValue<number>;
-  width?: number | string;
+  width?: DimensionValue;
   height?: number;
   radius?: number;
   style?: StyleProp<ViewStyle>;

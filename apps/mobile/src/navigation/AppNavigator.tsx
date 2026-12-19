@@ -15,6 +15,7 @@ import { createMaterialTopTabNavigator } from "@react-navigation/material-top-ta
 import type {
   MaterialTopTabNavigationOptions,
   MaterialTopTabBarProps,
+  MaterialTopTabScreenProps,
 } from "@react-navigation/material-top-tabs";
 import { CirclePlus } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -56,6 +57,7 @@ import {
 import { LoginScreen, RegisterScreen, ForgotPasswordScreen } from "@/src/features/auth";
 import type { GamingEvent } from "@/src/types/sharedTypes";
 import { logger } from "@/src/lib/logger";
+import { ErrorBoundary } from "@/src/components/ErrorBoundary";
 
 // Navigator Param Lists
 
@@ -64,7 +66,7 @@ export type HomeStackParamList = {
   NewsDetails: { id: string } | undefined;
   AIChatScreen: undefined;
   EventDetailsScreen: { event: GamingEvent };
-  GameDetails: { gameID: number | string; claimUrl?: string; store?: string } | undefined;
+  GameDetails: { gameID: number | string; claimUrl?: string; store?: string };
 };
 
 export type NewsStackParamList = {
@@ -74,8 +76,8 @@ export type NewsStackParamList = {
 
 export type GamesStackParamList = {
   GamesScreen: { focusSearch?: number } | undefined;
-  GameDetails: { gameID: number | string; claimUrl?: string; store?: string } | undefined;
-  GameNewsScreen: undefined;
+  GameDetails: { gameID: number | string; claimUrl?: string; store?: string };
+  GameNewsScreen: { gameName?: string; apiUrl?: string; source?: string } | undefined;
 };
 
 export type SettingsStackParamList = {
@@ -84,10 +86,10 @@ export type SettingsStackParamList = {
   Profile: undefined;
   EditProfile: undefined;
   UserProfile: { uid?: string; handle?: string } | undefined;
-  UserGamesScreen: { listId: string; listName: string; ownerId?: string } | undefined;
+  UserGamesScreen: { listId: string; listName: string; ownerId?: string };
   LanguageScreen: undefined;
   ThemeScreen: undefined;
-  GameDetails: { gameID: number | string; claimUrl?: string; store?: string } | undefined;
+  GameDetails: { gameID: number | string; claimUrl?: string; store?: string };
   ContactScreen: undefined;
   UserListsScreen: undefined;
   Achievements: undefined;
@@ -145,7 +147,7 @@ function useSettingsHeaderOptions(): NativeStackNavigationOptions {
     () => ({
       headerStyle: { backgroundColor: colors.background },
       headerTintColor: colors.text,
-      headerTitle: ({ children }: any) => (
+      headerTitle: ({ children }: { children: string }) => (
         <CustomText style={{ fontSize: 18, fontWeight: "bold", color: colors.text }}>
           {children}
         </CustomText>
@@ -188,26 +190,30 @@ const HomeStack = memo(() => {
     [t, colors],
   );
   return (
-    <HomeStackNav.Navigator id="HomeStack" screenOptions={HIDDEN_HEADER_OPTIONS}>
-      <HomeStackNav.Screen name="HomeScreen" component={HomeScreen} />
-      <HomeStackNav.Screen name="NewsDetails" component={NewsDetails} />
-      <HomeStackNav.Screen name="GameDetails" component={GameDetails as any} />
-      <HomeStackNav.Screen
-        name="AIChatScreen"
-        component={AIChatScreen}
-        options={aiChatOptions}
-      />
-      <HomeStackNav.Screen name="EventDetailsScreen" component={EventDetailsScreen} />
-    </HomeStackNav.Navigator>
+    <ErrorBoundary sectionLabel="Home">
+      <HomeStackNav.Navigator id="HomeStack" screenOptions={HIDDEN_HEADER_OPTIONS}>
+        <HomeStackNav.Screen name="HomeScreen" component={HomeScreen} />
+        <HomeStackNav.Screen name="NewsDetails" component={NewsDetails} />
+        <HomeStackNav.Screen name="GameDetails" component={GameDetails} />
+        <HomeStackNav.Screen
+          name="AIChatScreen"
+          component={AIChatScreen}
+          options={aiChatOptions}
+        />
+        <HomeStackNav.Screen name="EventDetailsScreen" component={EventDetailsScreen} />
+      </HomeStackNav.Navigator>
+    </ErrorBoundary>
   );
 });
 HomeStack.displayName = "HomeStack";
 
 const NewsStack = memo(() => (
-  <NewsStackNav.Navigator id="NewsStack" screenOptions={HIDDEN_HEADER_OPTIONS}>
-    <NewsStackNav.Screen name="NewsScreen" component={NewsScreen} />
-    <NewsStackNav.Screen name="NewsDetails" component={NewsDetails} />
-  </NewsStackNav.Navigator>
+  <ErrorBoundary sectionLabel="News">
+    <NewsStackNav.Navigator id="NewsStack" screenOptions={HIDDEN_HEADER_OPTIONS}>
+      <NewsStackNav.Screen name="NewsScreen" component={NewsScreen} />
+      <NewsStackNav.Screen name="NewsDetails" component={NewsDetails} />
+    </NewsStackNav.Navigator>
+  </ErrorBoundary>
 ));
 NewsStack.displayName = "NewsStack";
 
@@ -230,15 +236,17 @@ const GamesStack = memo(() => {
   );
 
   return (
-    <GamesStackNav.Navigator id="GamesStack" screenOptions={HIDDEN_HEADER_OPTIONS}>
-      <GamesStackNav.Screen name="GamesScreen" component={GamesScreen} />
-      <GamesStackNav.Screen name="GameDetails" component={GameDetails as any} />
-      <GamesStackNav.Screen
-        name="GameNewsScreen"
-        component={GameNewsScreen as any}
-        options={gameNewsOptions}
-      />
-    </GamesStackNav.Navigator>
+    <ErrorBoundary sectionLabel="Games">
+      <GamesStackNav.Navigator id="GamesStack" screenOptions={HIDDEN_HEADER_OPTIONS}>
+        <GamesStackNav.Screen name="GamesScreen" component={GamesScreen} />
+        <GamesStackNav.Screen name="GameDetails" component={GameDetails} />
+        <GamesStackNav.Screen
+          name="GameNewsScreen"
+          component={GameNewsScreen}
+          options={gameNewsOptions}
+        />
+      </GamesStackNav.Navigator>
+    </ErrorBoundary>
   );
 });
 GamesStack.displayName = "GamesStack";
@@ -246,15 +254,17 @@ GamesStack.displayName = "GamesStack";
 const SocialStack = memo(() => {
   const { t } = useTranslation();
   return (
-    <SocialStackNav.Navigator id="SocialStack" screenOptions={HIDDEN_HEADER_OPTIONS}>
-      <SocialStackNav.Screen name="SocialScreen" component={SocialScreen} />
-      <SocialStackNav.Screen name="ChatScreen" component={ChatScreen} />
-      <SocialStackNav.Screen
-        name="UserProfile"
-        component={UserProfileScreen}
-        options={{ title: t("social.profile.title"), headerShown: true }}
-      />
-    </SocialStackNav.Navigator>
+    <ErrorBoundary sectionLabel="Social">
+      <SocialStackNav.Navigator id="SocialStack" screenOptions={HIDDEN_HEADER_OPTIONS}>
+        <SocialStackNav.Screen name="SocialScreen" component={SocialScreen} />
+        <SocialStackNav.Screen name="ChatScreen" component={ChatScreen} />
+        <SocialStackNav.Screen
+          name="UserProfile"
+          component={UserProfileScreen}
+          options={{ title: t("social.profile.title"), headerShown: true }}
+        />
+      </SocialStackNav.Navigator>
+    </ErrorBoundary>
   );
 });
 SocialStack.displayName = "SocialStack";
@@ -286,113 +296,115 @@ const SettingsStack = memo(() => {
   );
 
   return (
-    <SettingsStackNav.Navigator id="SettingsStack" screenOptions={settingsHeaderOptions}>
-      <SettingsStackNav.Screen
-        name="SettingsScreen"
-        component={SettingsScreen}
-        options={HIDDEN_HEADER_OPTIONS}
-      />
-      <SettingsStackNav.Screen
-        name="NotificationSettings"
-        component={NotificationSettings}
-        options={screenTitles.notificationSettings}
-      />
-      <SettingsStackNav.Screen
-        name="Profile"
-        component={Profile}
-        options={screenTitles.profile}
-      />
-      <SettingsStackNav.Screen
-        name="EditProfile"
-        component={EditProfileScreen}
-        options={screenTitles.editProfile}
-      />
-      <SettingsStackNav.Screen
-        name="UserProfile"
-        component={UserProfileScreen}
-        options={screenTitles.userProfile}
-      />
-      <SettingsStackNav.Screen
-        name="UserGamesScreen"
-        component={UserGamesScreen as any}
-        options={({ navigation: nav, route }) => ({
-          title:
-            (route.params as { listName?: string } | undefined)?.listName ??
-            screenTitles.userGames.title,
-          headerRight: () => (
-            <Pressable
-              onPress={() => nav.getParent()?.navigate("Games")}
-              style={({ pressed }) => [
-                {
-                  marginRight: 4,
-                  padding: 10,
-                  minWidth: 48,
-                  minHeight: 48,
-                  alignItems: "center",
-                  justifyContent: "center",
-                },
-                pressed && { opacity: 0.85 },
-              ]}
-              android_ripple={{ color: "rgba(128,128,128,0.25)", borderless: false }}
-              accessibilityRole="button"
-              accessibilityLabel={t("lists.addGame")}
-            >
-              <CirclePlus size={28} color={colors.text} />
-            </Pressable>
-          ),
-        })}
-      />
-      <SettingsStackNav.Screen
-        name="LanguageScreen"
-        component={LanguageScreen}
-        options={screenTitles.language}
-      />
-      <SettingsStackNav.Screen
-        name="ThemeScreen"
-        component={ThemeScreen}
-        options={screenTitles.theme}
-      />
-      <SettingsStackNav.Screen
-        name="GameDetails"
-        component={GameDetails as any}
-        options={HIDDEN_HEADER_OPTIONS}
-      />
-      <SettingsStackNav.Screen
-        name="ContactScreen"
-        component={ContactScreen}
-        options={screenTitles.contact}
-      />
-      <SettingsStackNav.Screen
-        name="UserListsScreen"
-        component={UserListsScreen}
-        options={screenTitles.userLists}
-      />
-      <SettingsStackNav.Screen
-        name="Achievements"
-        component={AchievementsScreen}
-        options={screenTitles.achievements}
-      />
-      <SettingsStackNav.Screen
-        name="PcSpecsScreen"
-        component={PcSpecsScreen}
-        options={screenTitles.pcSpecs}
-      />
-      <SettingsStackNav.Screen
-        name="BlockedUsersScreen"
-        component={BlockedUsersScreen}
-        options={screenTitles.blockedUsers}
-      />
-      <SettingsStackNav.Screen
-        name="AdminDashboard"
-        component={AdminDashboardScreen}
-        options={screenTitles.adminDashboard}
-      />
-      <SettingsStackNav.Screen
-        name="AdminUserDetail"
-        component={AdminUserDetailScreen}
-        options={screenTitles.adminUserDetail}
-      />
-    </SettingsStackNav.Navigator>
+    <ErrorBoundary sectionLabel="Settings">
+      <SettingsStackNav.Navigator id="SettingsStack" screenOptions={settingsHeaderOptions}>
+        <SettingsStackNav.Screen
+          name="SettingsScreen"
+          component={SettingsScreen}
+          options={HIDDEN_HEADER_OPTIONS}
+        />
+        <SettingsStackNav.Screen
+          name="NotificationSettings"
+          component={NotificationSettings}
+          options={screenTitles.notificationSettings}
+        />
+        <SettingsStackNav.Screen
+          name="Profile"
+          component={Profile}
+          options={screenTitles.profile}
+        />
+        <SettingsStackNav.Screen
+          name="EditProfile"
+          component={EditProfileScreen}
+          options={screenTitles.editProfile}
+        />
+        <SettingsStackNav.Screen
+          name="UserProfile"
+          component={UserProfileScreen}
+          options={screenTitles.userProfile}
+        />
+        <SettingsStackNav.Screen
+          name="UserGamesScreen"
+          component={UserGamesScreen}
+          options={({ navigation: nav, route }) => ({
+            title:
+              (route.params as { listName?: string } | undefined)?.listName ??
+              screenTitles.userGames.title,
+            headerRight: () => (
+              <Pressable
+                onPress={() => nav.getParent()?.navigate("Games")}
+                style={({ pressed }) => [
+                  {
+                    marginRight: 4,
+                    padding: 10,
+                    minWidth: 48,
+                    minHeight: 48,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  },
+                  pressed && { opacity: 0.85 },
+                ]}
+                android_ripple={{ color: "rgba(128,128,128,0.25)", borderless: false }}
+                accessibilityRole="button"
+                accessibilityLabel={t("lists.addGame")}
+              >
+                <CirclePlus size={28} color={colors.text} />
+              </Pressable>
+            ),
+          })}
+        />
+        <SettingsStackNav.Screen
+          name="LanguageScreen"
+          component={LanguageScreen}
+          options={screenTitles.language}
+        />
+        <SettingsStackNav.Screen
+          name="ThemeScreen"
+          component={ThemeScreen}
+          options={screenTitles.theme}
+        />
+        <SettingsStackNav.Screen
+          name="GameDetails"
+          component={GameDetails}
+          options={HIDDEN_HEADER_OPTIONS}
+        />
+        <SettingsStackNav.Screen
+          name="ContactScreen"
+          component={ContactScreen}
+          options={screenTitles.contact}
+        />
+        <SettingsStackNav.Screen
+          name="UserListsScreen"
+          component={UserListsScreen}
+          options={screenTitles.userLists}
+        />
+        <SettingsStackNav.Screen
+          name="Achievements"
+          component={AchievementsScreen}
+          options={screenTitles.achievements}
+        />
+        <SettingsStackNav.Screen
+          name="PcSpecsScreen"
+          component={PcSpecsScreen}
+          options={screenTitles.pcSpecs}
+        />
+        <SettingsStackNav.Screen
+          name="BlockedUsersScreen"
+          component={BlockedUsersScreen}
+          options={screenTitles.blockedUsers}
+        />
+        <SettingsStackNav.Screen
+          name="AdminDashboard"
+          component={AdminDashboardScreen}
+          options={screenTitles.adminDashboard}
+        />
+        <SettingsStackNav.Screen
+          name="AdminUserDetail"
+          component={AdminUserDetailScreen}
+          options={screenTitles.adminUserDetail}
+        />
+      </SettingsStackNav.Navigator>
+    </ErrorBoundary>
   );
 });
 SettingsStack.displayName = "SettingsStack";
@@ -464,7 +476,7 @@ export const MainAppTabs = memo(() => {
   }, []);
 
   const screenOptions = useCallback(
-    ({ route }: any): MaterialTopTabNavigationOptions => {
+    ({ route }: MaterialTopTabScreenProps<MainTabParamList>): MaterialTopTabNavigationOptions => {
       const routeName = route.name as keyof MainTabParamList;
       const focusedRouteName = getFocusedRouteNameFromRoute(route);
 
@@ -541,11 +553,13 @@ MainAppTabs.displayName = "MainAppTabs";
 // Auth Stack
 
 export const AuthStack = memo(() => (
-  <AuthStackNav.Navigator id="AuthStack" screenOptions={HIDDEN_HEADER_OPTIONS}>
-    <AuthStackNav.Screen name="Register" component={RegisterScreen} />
-    <AuthStackNav.Screen name="Login" component={LoginScreen} />
-    <AuthStackNav.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-  </AuthStackNav.Navigator>
+  <ErrorBoundary sectionLabel="Auth">
+    <AuthStackNav.Navigator id="AuthStack" screenOptions={HIDDEN_HEADER_OPTIONS}>
+      <AuthStackNav.Screen name="Register" component={RegisterScreen} />
+      <AuthStackNav.Screen name="Login" component={LoginScreen} />
+      <AuthStackNav.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+    </AuthStackNav.Navigator>
+  </ErrorBoundary>
 ));
 AuthStack.displayName = "AuthStack";
 

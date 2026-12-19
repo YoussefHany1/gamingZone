@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import useRssFeeds from "@/src/hooks/useRssFeeds";
 import type { RssFeedMap } from "@/src/hooks/useRssFeeds";
+import type { CacheErrorKind } from "@/src/hooks/useCachedData";
 import type { RouteShape } from "../types";
 
 export type UseNewsTabsResult = {
@@ -11,6 +12,8 @@ export type UseNewsTabsResult = {
   rssFeeds: RssFeedMap;
   loading: boolean;
   error: Error | null;
+  errorKind: CacheErrorKind;
+  isRefetching: boolean;
   refetch: (forceRefresh?: boolean) => Promise<void>;
 };
 
@@ -21,7 +24,7 @@ export type UseNewsTabsResult = {
 export function useNewsTabs(): UseNewsTabsResult {
   const { t } = useTranslation();
   const [index, setIndex] = useState<number>(0);
-  const { rssFeeds, loading, error, refetch } = useRssFeeds();
+  const { rssFeeds, loading, error, errorKind, isRefetching, refetch } = useRssFeeds();
 
   const routes = useMemo<RouteShape[]>(
     () => [
@@ -44,6 +47,8 @@ export function useNewsTabs(): UseNewsTabsResult {
     rssFeeds,
     loading,
     error,
+    errorKind,
+    isRefetching,
     refetch,
   };
 }

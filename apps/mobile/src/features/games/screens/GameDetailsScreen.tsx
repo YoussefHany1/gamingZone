@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useThemeStyles } from "@/src/hooks/useThemeStyles";
+import { useBottomInset } from "@/src/hooks/useBottomInset";
 import ErrorState from "../../../components/ErrorState";
 import GameDetailsHeader from "../components/gameDetails/GameDetailsHeader";
 import GameDetailsContent from "../components/gameDetails/GameDetailsContent";
@@ -18,6 +19,7 @@ const GameDetails = ({ route, navigation }: Props) => {
       backgroundColor: c.background,
     },
   }));
+  const bottomInset = useBottomInset();
 
   // The stack's param list allows `undefined` (deep links, programmatic
   // navigate without params). Destructuring directly would throw, so guards
@@ -65,6 +67,7 @@ const GameDetails = ({ route, navigation }: Props) => {
         <ScrollView
           ref={details.scrollRef}
           style={styles.container}
+          contentContainerStyle={{ paddingBottom: bottomInset }}
           showsVerticalScrollIndicator={false}
           onScroll={details.onScroll}
           scrollEventThrottle={16}

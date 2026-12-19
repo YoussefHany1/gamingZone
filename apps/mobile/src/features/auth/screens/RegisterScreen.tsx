@@ -127,9 +127,7 @@ const RegisterScreen: React.FC<AuthScreenProps<"Register">> = memo(({ navigation
                       options={form.genderOptions}
                       selectedValue={form.gender}
                       onValueChange={(val) => form.setGender(val as Gender)}
-                      placeholder={
-                        t("auth.register.genderPlaceholder") || "Select Gender"
-                      }
+                      placeholder={t("auth.register.genderPlaceholder")}
                     />
                   </View>
                   <View style={styles.pickerWrap}>
@@ -138,9 +136,7 @@ const RegisterScreen: React.FC<AuthScreenProps<"Register">> = memo(({ navigation
                       options={form.countriesList}
                       selectedValue={form.country}
                       onValueChange={form.setCountry}
-                      placeholder={
-                        t("auth.register.countryPlaceholder") || "Select Country"
-                      }
+                      placeholder={t("auth.register.countryPlaceholder")}
                     />
                   </View>
 
@@ -195,7 +191,7 @@ const RegisterScreen: React.FC<AuthScreenProps<"Register">> = memo(({ navigation
                 />
 
                 <AuthGuestButton
-                  label={t("auth.guest") || "Continue as Guest"}
+                  label={t("auth.guest")}
                   onPress={form.handleAnonymousLogin}
                   disabled={form.isLoading}
                   accessibilityHint={t("auth.a11y.guestHint")}

@@ -235,6 +235,7 @@ const NewsSection = memo<NewsSectionProps>(
       data,
       isLoading: loading,
       error,
+      errorKind,
       isRefetching: refetching,
       refetch,
     } = useCachedData<NewsArticle[]>(
@@ -326,10 +327,14 @@ const NewsSection = memo<NewsSectionProps>(
           <View style={styles.listContainer}>
             {loading ? (
               <Loading />
-            ) : error && news.length === 0 ? (
+            ) : (error || errorKind !== "none") && news.length === 0 ? (
               <ErrorState
-                message={t("games.list.gamesNews.loadError")}
-                showContactButton={false}
+                message={
+                  errorKind === "offline"
+                    ? t("common.noInternet")
+                    : t("games.list.gamesNews.loadError")
+                }
+                showContactButton={errorKind !== "offline"}
                 onRetry={() => refetch(true)}
                 retrying={refetching}
               />

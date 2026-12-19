@@ -1,6 +1,5 @@
-import firestore from "@react-native-firebase/firestore";
+import firestore, { type FirebaseFirestoreTypes } from "@react-native-firebase/firestore";
 import type { GameEntry } from "@gaming-zone/core";
-import { logger } from "@/src/lib/logger";
 
 /**
  * Firestore reads and writes for a user's game ratings.
@@ -11,6 +10,32 @@ import { logger } from "@/src/lib/logger";
  * mirroring loop used to be copy-pasted into three call sites (two of them in
  * `useGameMutations`), so it lives here now.
  */
+
+async function applyRatingFieldMirrors(
+  batch: FirebaseFirestoreTypes.WriteBatch,
+  uid: string,
+  gameIdStr: string,
+  newRating: number,
+): Promise<void> {
+  const listsSnap = await firestore()
+    .collection("users")
+    .doc(uid)
+    .collection("lists")
+    .get();
+
+  const gameRefs = listsSnap.docs
+    .filter((listDoc) => listDoc.id !== "rated")
+    .map((listDoc) => listDoc.ref.collection("games").doc(gameIdStr));
+  const gameSnaps = await Promise.all(gameRefs.map((gameRef) => gameRef.get()));
+
+  gameRefs.forEach((gameRef, index) => {
+    if (!gameSnaps[index]?.exists()) return;
+    batch.update(
+      gameRef,
+      newRating === 0 ? { rating: firestore.FieldValue.delete() } : { rating: newRating },
+    );
+  });
+}
 
 /**
  * Saves (`newRating` > 0) or clears (`newRating` === 0) the user's rating and
@@ -32,37 +57,34 @@ export async function saveGameRating(
     .collection("ratings")
     .doc(gameIdStr);
 
-  const ratedGameRef = firestore()
+  const ratedListRef = firestore()
     .collection("users")
     .doc(uid)
     .collection("lists")
-    .doc("rated")
-    .collection("games")
-    .doc(gameIdStr);
+    .doc("rated");
+  const ratedGameRef = ratedListRef.collection("games").doc(gameIdStr);
+
+  const batch = firestore().batch();
 
   if (newRating === 0) {
-    await ratingRef.delete();
-    await ratedGameRef.delete();
+    batch.delete(ratingRef);
+    batch.delete(ratedGameRef);
   } else {
-    await firestore()
-      .collection("users")
-      .doc(uid)
-      .collection("lists")
-      .doc("rated")
-      .set(
-        {
-          name: "Rated",
-          type: "default",
-          createdAt: firestore.FieldValue.serverTimestamp(),
-        },
-        { merge: true },
-      );
+    batch.set(
+      ratedListRef,
+      {
+        name: "Rated",
+        type: "default",
+        createdAt: firestore.FieldValue.serverTimestamp(),
+      },
+      { merge: true },
+    );
 
-    await ratingRef.set({
+    batch.set(ratingRef, {
       rating: newRating,
       updatedAt: firestore.FieldValue.serverTimestamp(),
     });
-    await ratedGameRef.set({
+    batch.set(ratedGameRef, {
       id: game.id,
       name: game.name,
       cover_image_id: game.cover_image_id ?? null,
@@ -72,7 +94,8 @@ export async function saveGameRating(
     });
   }
 
-  await syncRatingFieldAcrossLists(uid, gameIdStr, newRating);
+  await applyRatingFieldMirrors(batch, uid, gameIdStr, newRating);
+  await batch.commit();
 }
 
 /**
@@ -87,32 +110,7 @@ export async function syncRatingFieldAcrossLists(
   gameId: string | number,
   newRating: number,
 ): Promise<void> {
-  const gameIdStr = String(gameId);
-  const listsSnap = await firestore()
-    .collection("users")
-    .doc(uid)
-    .collection("lists")
-    .get();
-
-  for (const listDoc of listsSnap.docs) {
-    if (listDoc.id === "rated") continue;
-
-    const gameRef = listDoc.ref.collection("games").doc(gameIdStr);
-    const gameSnap = await gameRef.get();
-    if (!gameSnap.exists()) continue;
-
-    try {
-      if (newRating === 0) {
-        await gameRef.update({ rating: firestore.FieldValue.delete() });
-      } else {
-        await gameRef.update({ rating: newRating });
-      }
-    } catch {
-      // The document can be deleted between the read and the write — the game is
-      // already out of this list, so there is nothing left to sync.
-      logger.debug(
-        `[ratingService] Stale cache update handled for list ${listDoc.id}`,
-      );
-    }
-  }
+  const batch = firestore().batch();
+  await applyRatingFieldMirrors(batch, uid, String(gameId), newRating);
+  await batch.commit();
 }

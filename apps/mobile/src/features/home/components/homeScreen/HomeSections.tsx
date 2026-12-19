@@ -23,8 +23,8 @@ import type {
 
 // ─── Stable section wrappers (module scope → references never change) ─────────
 
-const SlideshowSection = memo(function SlideshowSection() {
-  return <Slideshow />;
+const SlideshowSection = memo(function SlideshowSection({ refreshToken }: { refreshToken?: number }) {
+  return <Slideshow refreshToken={refreshToken} />;
 });
 SlideshowSection.displayName = "SlideshowSection";
 
@@ -35,13 +35,13 @@ const QuickActionsSection = memo(function QuickActionsSection({
 });
 QuickActionsSection.displayName = "QuickActionsSection";
 
-const FreeGamesSection = memo(function FreeGamesSection() {
-  return <FreeGames />;
+const FreeGamesSection = memo(function FreeGamesSection({ refreshToken }: { refreshToken?: number }) {
+  return <FreeGames refreshToken={refreshToken} />;
 });
 FreeGamesSection.displayName = "FreeGamesSection";
 
-const WeeklySummarySection = memo(function WeeklySummarySection() {
-  return <WeeklySummary />;
+const WeeklySummarySection = memo(function WeeklySummarySection({ refreshToken }: { refreshToken?: number }) {
+  return <WeeklySummary refreshToken={refreshToken} />;
 });
 WeeklySummarySection.displayName = "WeeklySummarySection";
 
@@ -56,13 +56,13 @@ const ReleaseCalendarSection = memo(function ReleaseCalendarSection({
 });
 ReleaseCalendarSection.displayName = "ReleaseCalendarSection";
 
-const DiscoveryRailSection = memo(function DiscoveryRailSection() {
-  return <DiscoveryRail />;
+const DiscoveryRailSection = memo(function DiscoveryRailSection({ refreshToken }: { refreshToken?: number }) {
+  return <DiscoveryRail refreshToken={refreshToken} />;
 });
 DiscoveryRailSection.displayName = "DiscoveryRailSection";
 
-const GamingEventsSection = memo(function GamingEventsSection() {
-  return <GamingEvents />;
+const GamingEventsSection = memo(function GamingEventsSection({ refreshToken }: { refreshToken?: number }) {
+  return <GamingEvents refreshToken={refreshToken} />;
 });
 GamingEventsSection.displayName = "GamingEventsSection";
 
@@ -86,16 +86,17 @@ function renderSection(
   lang: string,
   onScrollToSection: (id: string) => void,
   newsTabRequest: string | undefined,
+  refreshToken: number,
 ): React.ReactElement | null {
   switch (item.type) {
     case "slideshow":
-      return <SlideshowSection />;
+      return <SlideshowSection refreshToken={refreshToken} />;
     case "quick_actions":
       return <QuickActionsSection onScrollToSection={onScrollToSection} />;
     case "free_games":
       return (
         <DeferredSection delay={800} placeholderHeight={380}>
-          <FreeGamesSection />
+          <FreeGamesSection refreshToken={refreshToken} />
         </DeferredSection>
       );
     case "news_tabs": {
@@ -109,6 +110,7 @@ function renderSection(
             website={item.website}
             tabs={isInsightGroup ? ESPORTS_HARDWARE_TABS : NEWS_REVIEWS_TABS}
             tabRequest={newsTabRequest}
+            refreshToken={refreshToken}
           />
         </DeferredSection>
       );
@@ -116,7 +118,7 @@ function renderSection(
     case "weekly_summary":
       return (
         <DeferredSection delay={1800} placeholderHeight={230}>
-          <WeeklySummarySection />
+          <WeeklySummarySection refreshToken={refreshToken} />
         </DeferredSection>
       );
     case "release_calendar":
@@ -128,13 +130,13 @@ function renderSection(
     case "recommended":
       return (
         <DeferredSection delay={1100} placeholderHeight={300}>
-          <DiscoveryRailSection />
+          <DiscoveryRailSection refreshToken={refreshToken} />
         </DeferredSection>
       );
     case "events":
       return (
         <DeferredSection delay={3900} placeholderHeight={220}>
-          <GamingEventsSection />
+          <GamingEventsSection refreshToken={refreshToken} />
         </DeferredSection>
       );
     case "ad":
@@ -180,11 +182,11 @@ const HomeSections = memo(function HomeSections({
                 : undefined
             }
           >
-            {renderSection(item, currentLang, onScrollToSection ?? noop, newsTabRequest)}
+            {renderSection(item, currentLang, onScrollToSection ?? noop, newsTabRequest, refreshToken)}
           </View>
         );
       }),
-    [sections, currentLang, onSectionLayout, onScrollToSection, newsTabRequest],
+    [sections, currentLang, onSectionLayout, onScrollToSection, newsTabRequest, refreshToken],
   );
 
   return <DiscoveryRailProvider>{renderedSections}</DiscoveryRailProvider>;

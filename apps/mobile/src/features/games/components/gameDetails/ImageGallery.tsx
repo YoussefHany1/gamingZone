@@ -3,6 +3,9 @@ import CustomText from "@/src/components/CustomText";
 import type {
   NativeSyntheticEvent,
   NativeScrollEvent,
+  ImageStyle,
+  TextStyle,
+  ViewStyle,
 } from "react-native";
 import {
   View,
@@ -88,6 +91,14 @@ FullScreenImage.displayName = "FullScreenImage";
 
 // ─── GalleryThumbnail ────────────────────────────────────────────────────────
 
+interface GalleryThumbnailStyles {
+  thumbnailContainer: ViewStyle;
+  thumbnail: ImageStyle;
+  thumbnailLoaderOverlay: ViewStyle;
+  gradientOverlay: ViewStyle;
+  gradient: ViewStyle;
+}
+
 interface GalleryThumbnailProps {
   image: GalleryImage;
   index: number;
@@ -95,7 +106,7 @@ interface GalleryThumbnailProps {
   onPress: () => void;
   colors: ReturnType<typeof useThemeColors>;
   isRtl: boolean;
-  styles: any;
+  styles: GalleryThumbnailStyles;
 }
 
 const GalleryThumbnail: React.FC<GalleryThumbnailProps> = React.memo(

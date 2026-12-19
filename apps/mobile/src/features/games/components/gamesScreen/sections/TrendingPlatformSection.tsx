@@ -59,7 +59,7 @@ export function TrendingPlatformView({
 
   const { t } = useTranslation();
   const platformLabel = PLATFORM_LABELS[platform];
-  const { games, isLoading, error } = useTrendingByPlatform(platform);
+  const { games, isLoading, error, errorKind, isRefetching, refetch } = useTrendingByPlatform(platform);
 
   const renderCard = useCallback(
     (item: Game, index: number) => <PosterGameCard item={item} index={index} deriveRecyclingKey />,
@@ -77,6 +77,9 @@ export function TrendingPlatformView({
       games={games}
       isLoading={isLoading}
       error={error}
+      errorKind={errorKind}
+      onRetry={() => refetch(true)}
+      retrying={isRefetching}
       renderCard={renderCard}
       renderSkeletonItem={renderSkeletonItem}
       horizontal

@@ -22,7 +22,7 @@ const CARD_MARGIN = 5;
  */
 function Popular(): React.ReactElement {
   const { t } = useTranslation();
-  const { games, isLoading, error } = usePopular();
+  const { games, isLoading, error, errorKind, isRefetching, refetch } = usePopular();
 
   const styles = useThemeStyles(() => ({
     headerContainer: {
@@ -55,6 +55,9 @@ function Popular(): React.ReactElement {
       games={games}
       isLoading={isLoading}
       error={error}
+      errorKind={errorKind}
+      onRetry={() => refetch(true)}
+      retrying={isRefetching}
       renderCard={renderCard}
       renderSkeletonItem={renderSkeletonItem}
       horizontal

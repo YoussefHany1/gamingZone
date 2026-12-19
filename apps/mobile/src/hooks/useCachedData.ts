@@ -15,6 +15,7 @@ import { logger } from "@/src/lib/logger";
 // ---------------------------------------------------------------------------
 let _netInfoCache: { isConnected: boolean | null; ts: number } | null = null;
 const NET_INFO_CACHE_MS = 5_000; // 5 seconds
+const inFlightFetches = new Map<string, Promise<unknown>>();
 
 async function getNetworkStatus(): Promise<{ isConnected: boolean | null }> {
   const now = Date.now();
@@ -84,6 +85,20 @@ function isDataEqual<T>(a: T | null, b: T | null): boolean {
 
     for (let i = 0; i < a.length; i++) {
       if (itemKey(a[i], i) !== itemKey(b[i], i)) return false;
+    }
+    // Identical shape — fast path: compare first/last item timestamps if present
+    // to avoid full JSON.stringify on large arrays. Fall back to stringify.
+    if (a.length > 50) {
+      const firstA = a[0] as Record<string, unknown> | undefined;
+      const firstB = b[0] as Record<string, unknown> | undefined;
+      const lastA = a[a.length - 1] as Record<string, unknown> | undefined;
+      const lastB = b[b.length - 1] as Record<string, unknown> | undefined;
+      if (
+        firstA?.updatedAt === firstB?.updatedAt &&
+        lastA?.updatedAt === lastB?.updatedAt
+      ) {
+        return true;
+      }
     }
     // Identical shape — verify the payloads so an in-place update is caught.
     return JSON.stringify(a) === JSON.stringify(b);
@@ -263,10 +278,11 @@ export default function useCachedData<T>(
           const ts = storageGetTimestamp(timestampKey); // synchronous, no await
           if (ts !== null && currentDataRef.current) {
             // Guard against empty cached payloads (e.g. empty articles list due to prior failed query or zero results)
+            const cachedPayload = currentDataRef.current as { articles?: unknown };
             const isEmptyArticles =
-              Boolean((currentDataRef.current as any)?.articles) &&
-              Array.isArray((currentDataRef.current as any).articles) &&
-              (currentDataRef.current as any).articles.length === 0;
+              Boolean(cachedPayload.articles) &&
+              Array.isArray(cachedPayload.articles) &&
+              cachedPayload.articles.length === 0;
             const isEmptyArray =
               Array.isArray(currentDataRef.current) &&
               currentDataRef.current.length === 0;
@@ -298,7 +314,21 @@ export default function useCachedData<T>(
         }
 
         // 4. Fetch fresh data and update state + cache only when it changed.
-        const freshData = await fetchFnRef.current();
+        const existingFetch = inFlightFetches.get(key);
+        let freshData: T;
+        if (existingFetch && !forceRefresh) {
+          freshData = (await existingFetch) as T;
+        } else {
+          const fetchPromise = fetchFnRef.current();
+          inFlightFetches.set(key, fetchPromise);
+          try {
+            freshData = await fetchPromise;
+          } finally {
+            if (inFlightFetches.get(key) === fetchPromise) {
+              inFlightFetches.delete(key);
+            }
+          }
+        }
 
         const hasChanged = !isDataEqual(freshData, currentDataRef.current);
 

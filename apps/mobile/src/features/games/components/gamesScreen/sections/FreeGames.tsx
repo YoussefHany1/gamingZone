@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { Pressable, ToastAndroid } from "react-native";
 import { Bell, BellOff } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
@@ -46,12 +46,29 @@ const ESTIMATED_CARD_WIDTH = 185;
  * The wrapper keeps the legacy renderItem contract: the card takes `t`
  * as a prop, so the callback deps include it exactly as before.
  */
-function FreeGames(): React.ReactElement {
+type FreeGamesProps = {
+  refreshToken?: number | undefined;
+};
+
+function FreeGames({ refreshToken = 0 }: FreeGamesProps) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const [notifEnabled, setNotifEnabled] = useState(false);
   const currentUser = auth().currentUser;
   const userId = currentUser?.uid;
+
+  const { preferredPlatforms } = useUserPreferences();
+  const { games, isLoading, error, errorKind, isRefetching, refetch } = useFreeGames(preferredPlatforms);
+
+  // Pull-to-refresh: force past TTL on refreshToken change
+  const isFirstToken = useRef(true);
+  useEffect(() => {
+    if (isFirstToken.current) {
+      isFirstToken.current = false;
+      return;
+    }
+    refetch(true);
+  }, [refreshToken, refetch]);
 
   const styles = useThemeStyles((c) => ({
     headerContainer: {
@@ -75,9 +92,6 @@ function FreeGames(): React.ReactElement {
       height: CARD_HEIGHT,
     },
   }));
-
-  const { preferredPlatforms } = useUserPreferences();
-  const { games, isLoading, error } = useFreeGames(preferredPlatforms);
 
   // Check user's notification preference on mount / user change
   useEffect(() => {
@@ -163,6 +177,9 @@ function FreeGames(): React.ReactElement {
       games={games}
       isLoading={isLoading}
       error={error}
+      errorKind={errorKind}
+      onRetry={() => refetch(true)}
+      retrying={isRefetching}
       renderCard={renderCard}
       renderSkeletonItem={renderSkeletonItem}
       skeletonMode="inline"

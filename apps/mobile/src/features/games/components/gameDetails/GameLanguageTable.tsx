@@ -53,7 +53,14 @@ const REGION_NAMES: Record<string, string> = {
 function getLanguageDisplayName(code: string): string | null {
   try {
     // Intl.DisplayNames is available on modern React Native hermes builds
-    return new (Intl as any).DisplayNames(["en"], { type: "language" }).of(code) ?? null;
+    const DisplayNames = (
+      Intl as unknown as {
+        DisplayNames?: new (locales: string[], options: { type: "language" }) => {
+          of: (code: string) => string | undefined;
+        };
+      }
+    ).DisplayNames;
+    return DisplayNames ? new DisplayNames(["en"], { type: "language" }).of(code) ?? null : null;
   } catch {
     return LANGUAGE_NAME_FALLBACK[code] ?? null;
   }

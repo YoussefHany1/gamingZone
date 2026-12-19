@@ -26,6 +26,7 @@ import type {
   LatestNewsProps,
   NewsLanguageFilter,
   RssFeedSource,
+  NewsSourceLanguage,
 } from "../../types";
 
 /** Only News/Reviews get the platform filter (Home and the other tabs don't). */
@@ -68,6 +69,8 @@ const GenericNewsRoute = memo(function GenericNewsRoute({
   categoryKey,
   loading,
   error,
+  errorKind,
+  isRefetching,
   refetch,
 }: GenericNewsRouteProps) {
   const { i18n, t } = useTranslation();
@@ -98,15 +101,16 @@ const GenericNewsRoute = memo(function GenericNewsRoute({
       )
       ? ((i18n.language.split("-")[0] ?? "en") as NewsLanguageFilter)
       : "en";
+  const feedLanguage: NewsSourceLanguage = appLanguage === "all" ? "en" : appLanguage;
   const defaultSourceName =
-    allSourcesNameForLanguage(appLanguage as string) ?? ENGLISH_SOURCES_NAME;
+    allSourcesNameForLanguage(feedLanguage) ?? ENGLISH_SOURCES_NAME;
 
   const [selected, setSelected] = useState<RssFeedSource | undefined>(() => {
     if (feedList.length > 0) {
       return {
         name: defaultSourceName,
         image: "",
-        language: appLanguage === "all" ? "en" : (appLanguage as any),
+        language: feedLanguage,
       };
     }
     return undefined;
@@ -129,7 +133,7 @@ const GenericNewsRoute = memo(function GenericNewsRoute({
         return {
           name: defaultSourceName,
           image: "",
-          language: appLanguage === "all" ? "en" : (appLanguage as any),
+          language: feedLanguage,
         };
       }
 
@@ -139,7 +143,7 @@ const GenericNewsRoute = memo(function GenericNewsRoute({
             return {
               name: defaultSourceName,
               image: "",
-              language: appLanguage === "all" ? "en" : (appLanguage as any),
+              language: feedLanguage,
             };
           }
           return undefined;
@@ -151,7 +155,7 @@ const GenericNewsRoute = memo(function GenericNewsRoute({
         return {
           name: defaultSourceName,
           image: "",
-          language: appLanguage === "all" ? "en" : (appLanguage as any),
+          language: feedLanguage,
         };
       }
 
@@ -203,13 +207,16 @@ const GenericNewsRoute = memo(function GenericNewsRoute({
       </View>
     );
   }
-  if (error && feedList.length === 0) {
+  if ((error || errorKind !== "none") && feedList.length === 0) {
     return (
       <View style={styles.scene}>
         <ErrorState
-          message={t("news.fetchError")}
-          showContactButton={false}
+          message={
+            errorKind === "offline" ? t("common.noInternet") : t("news.fetchError")
+          }
+          showContactButton={errorKind !== "offline"}
           onRetry={() => refetch(true)}
+          retrying={isRefetching}
         />
       </View>
     );

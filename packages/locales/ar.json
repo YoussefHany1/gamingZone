@@ -54,7 +54,8 @@
     "contactSupport": "الدعم",
     "gamer": "لاعب",
     "edit": "تعديل",
-    "save": "حفظ"
+    "save": "حفظ",
+    "pressBackAgainToExit": "Press back again to exit"
   },
   "auth": {
     "a11y": {

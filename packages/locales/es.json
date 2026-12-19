@@ -54,7 +54,8 @@
     "contactSupport": "Contactar soporte",
     "gamer": "Jugador",
     "edit": "Editar",
-    "save": "Guardar"
+    "save": "Guardar",
+    "pressBackAgainToExit": "Press back again to exit"
   },
   "auth": {
     "a11y": {

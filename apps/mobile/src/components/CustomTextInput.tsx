@@ -13,7 +13,7 @@ const CustomTextInput = React.forwardRef<TextInputInstance, TextInputProps>(
   ({ style, value, defaultValue, placeholder, ...props }, ref) => {
     // Memoised: recomputed only when the analysed text or style changes
     const { resolvedFontFamily, flatStyle } = useMemo(() => {
-      const textToAnalyze = value ?? defaultValue ?? placeholder ?? "";
+      const textToAnalyze = value || defaultValue || placeholder || "";
       const isArabic = containsArabic(textToAnalyze);
       return resolveFontStyle(
         style as TextStyle | TextStyle[] | null | undefined,

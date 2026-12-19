@@ -19,6 +19,8 @@ interface AuthGateActions {
   open: (opts?: { pendingAction?: () => void; returnTo?: string }) => void;
   /** Close without resuming the pending action (user dismissed). */
   dismiss: () => void;
+  /** Hide the gate UI but keep any pending action (used when continuing to auth). */
+  close: () => void;
   /** Mark that the setup wizard is blocking pending-action resume. */
   setWizardHold: (hold: boolean) => void;
   /**
@@ -62,6 +64,10 @@ export const useAuthGateStore = create<AuthGateStore>()((set, get) => ({
   dismiss: () => {
     // Manual dismiss clears pending action so it never fires unexpectedly later.
     set({ visible: false, pendingAction: null, returnTo: null, createdAt: null });
+  },
+
+  close: () => {
+    set({ visible: false });
   },
 
   setWizardHold: (hold) => set({ wizardHold: hold }),

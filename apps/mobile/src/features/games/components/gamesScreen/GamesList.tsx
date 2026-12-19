@@ -30,6 +30,12 @@ const NUM_COLUMNS = 2;
 const PAGE_SIZE = 50;
 const VALID_GAME_TYPES = [1, 2, 5, 6, 7, 8, 9, 10];
 
+const listStyles = StyleSheet.create({
+  cardWrapper: {
+    width: "48%",
+  },
+});
+
 // Helpers
 
 // Pre-built StyleSheet objects for rating badge backgrounds, keyed by tier.
@@ -92,7 +98,7 @@ const GameCard = React.memo<GameCardProps>(({ item }) => {
     gameType: {
       position: "absolute",
       backgroundColor: "rgba(0, 0, 0, 0.6)",
-      color: c.text,
+      color: c.onAccent,
       fontWeight: "600",
       top: 0,
       left: 0,
@@ -192,58 +198,55 @@ function GamesList({ query, filters, onBack }: GamesListProps) {
         paddingHorizontal: 4,
         paddingBottom: bottomInset,
       },
-    cardWrapper: {
-      width: "48%",
-    },
-    noResults: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      padding: 20,
-    },
-    noResultsText: {
-      color: c.textMuted,
-      fontSize: 16,
-      textAlign: "center",
-    },
-    backBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      alignSelf: "center",
-      backgroundColor: c.accent,
-      borderRadius: 20,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      marginHorizontal: 12,
-      marginTop: 8,
-      marginBottom: 4,
-      gap: 6,
-    },
-    backText: {
-      color: c.onAccent,
-      fontSize: 18,
-      fontWeight: "bold",
-    },
-    footer: {
-      flexDirection: "row",
-      justifyContent: "center",
-      alignItems: "center",
-      paddingVertical: 16,
-    },
-    nextBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: c.accent,
-      borderRadius: 20,
-      paddingHorizontal: 24,
-      paddingVertical: 10,
-      gap: 8,
-    },
-    nextText: {
-      color: c.onAccent,
-      fontSize: 16,
-      fontWeight: "bold",
-    },
+      noResults: {
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 20,
+      },
+      noResultsText: {
+        color: c.textMuted,
+        fontSize: 16,
+        textAlign: "center",
+      },
+      backBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        alignSelf: "center",
+        backgroundColor: c.accent,
+        borderRadius: 20,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+        marginHorizontal: 12,
+        marginTop: 8,
+        marginBottom: 4,
+        gap: 6,
+      },
+      backText: {
+        color: c.onAccent,
+        fontSize: 18,
+        fontWeight: "bold",
+      },
+      footer: {
+        flexDirection: "row",
+        justifyContent: "center",
+        alignItems: "center",
+        paddingVertical: 16,
+      },
+      nextBtn: {
+        flexDirection: "row",
+        alignItems: "center",
+        backgroundColor: c.accent,
+        borderRadius: 20,
+        paddingHorizontal: 24,
+        paddingVertical: 10,
+        gap: 8,
+      },
+      nextText: {
+        color: c.onAccent,
+        fontSize: 16,
+        fontWeight: "bold",
+      },
     }),
     [bottomInset],
   );
@@ -328,13 +331,10 @@ function GamesList({ query, filters, onBack }: GamesListProps) {
 
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<Game>) => (
-      <View style={styles.cardWrapper}>
+      <View style={listStyles.cardWrapper}>
         <GameCard item={item} />
       </View>
     ),
-    // `styles` intentionally excluded: it only changes on a theme switch, and a
-    // new renderItem identity would remount every FlashList row mid-scroll.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
@@ -366,11 +366,11 @@ function GamesList({ query, filters, onBack }: GamesListProps) {
 
   const renderSkeletonItem = useCallback(
     () => (
-      <View style={styles.cardWrapper}>
+      <View style={listStyles.cardWrapper}>
         <SkeletonGameCard />
       </View>
     ),
-    [styles],
+    [],
   );
 
   const skeletonData = useMemo(
@@ -387,7 +387,7 @@ function GamesList({ query, filters, onBack }: GamesListProps) {
     return (
       <View style={styles.footer}>
         {isLoadingMore ? (
-          <ActivityIndicator color={colors.accentText}/>
+          <ActivityIndicator color={colors.accentText} />
         ) : (
           <Pressable
             style={({ pressed }) => [styles.nextBtn, pressed && { opacity: 0.85 }]}
@@ -406,7 +406,7 @@ function GamesList({ query, filters, onBack }: GamesListProps) {
     canLoadMore,
     isLoadingMore,
     handleLoadMore,
-    colors.accent,
+    colors.accentText,
     colors.onAccent,
     t,
     styles,
@@ -428,18 +428,22 @@ function GamesList({ query, filters, onBack }: GamesListProps) {
     );
   }
 
-  if (error || !Array.isArray(games)) {
+  const hasError =
+    !!error || !Array.isArray(games) || (errorKind !== "none" && games.length === 0);
+
+  if (hasError) {
     // No cached payload + no connectivity reads as "offline", not a server
     // failure. A retry while still offline would fail identically, so that
     // state gets a network-specific message without the contact button.
-    const isOfflineStale =
-      !error && errorKind === "offline" && games.length === 0;
+    const isOfflineStale = errorKind === "offline" && games.length === 0;
     return (
       <ErrorState
         message={
           isOfflineStale ? t("common.noInternet") : t("games.list.serverError")
         }
         showContactButton={!isOfflineStale}
+        onRetry={handleRefresh}
+        retrying={isRefetching}
       />
     );
   }

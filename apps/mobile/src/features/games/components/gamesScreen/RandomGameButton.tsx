@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { ActivityIndicator, Modal, Pressable, View } from "react-native";
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from "react-native";
 import { Alert } from "@/src/lib/alert";
 import AppImage from "@/src/components/AppImage";
 import { LinearGradient } from "expo-linear-gradient";
 import { CalendarDays, Shuffle, Star, X } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { GamesStackParamList } from "@/src/navigation/navigationTypes";
 import { useTranslation } from "react-i18next";
 import { igdbImageUrl } from "@gaming-zone/utils";
 import CustomText from "@/src/components/CustomText";
@@ -21,7 +23,7 @@ import type { Game } from "@/src/types/sharedTypes";
 function RandomGameButton(): React.ReactElement {
   const { t } = useTranslation();
   const colors = useThemeColors();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<GamesStackParamList>>();
   const [randomLoading, setRandomLoading] = useState(false);
   const [suggestedGame, setSuggestedGame] = useState<Game | null>(null);
   const [showSuggestion, setShowSuggestion] = useState(false);
@@ -245,8 +247,15 @@ function RandomGameButton(): React.ReactElement {
         transparent
         animationType="fade"
         onRequestClose={closeSuggestion}
+        accessibilityViewIsModal
       >
-        <Pressable style={styles.backdrop} onPress={closeSuggestion}>
+        <View style={styles.backdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={closeSuggestion}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.close")}
+          />
           <View style={styles.card}>
             {suggestedGame && (
               <>
@@ -348,7 +357,7 @@ function RandomGameButton(): React.ReactElement {
               </>
             )}
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </>
   );

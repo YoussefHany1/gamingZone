@@ -14,8 +14,6 @@ type Props = {
   onPress: () => void;
 };
 
-const AnimatedPressScale = Animated.createAnimatedComponent(PressScale as any);
-
 const SelectablePill: React.FC<Props> = ({ label, selected, onPress }) => {
   const styles = useThemeStyles(
     (c) => ({
