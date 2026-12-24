@@ -345,11 +345,11 @@ export default function ChatScreen(): React.ReactElement {
         onDelete={chatMenu.delete}
         onOpenSettings={handleOpenGroupSettings}
       />
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? insets.top : 0}
-      >
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior="padding"
+          keyboardVerticalOffset={Platform.OS === "ios" ? insets.top : 0}
+        >
         <GameBottomSheet
           visible={membersOpen}
           onClose={() => setMembersOpen(false)}

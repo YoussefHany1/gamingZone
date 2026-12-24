@@ -137,7 +137,7 @@ export function useUserGames({ listId, listName, ownerId }: UseUserGamesOptions)
       unsubscribe = colRef.onSnapshot(
         (snap) => {
           if (!mountedRef.current) return;
-          const list: GameEntry[] = snap.docs.map((d) => ({
+          const list: GameEntry[] = (snap?.docs ?? []).map((d) => ({
             ...(d.data() as GameEntry),
             id: d.id,
           }));
@@ -145,7 +145,7 @@ export function useUserGames({ listId, listName, ownerId }: UseUserGamesOptions)
           setLoading(false);
           setRefreshing(false);
           if (cacheKey) {
-            // Synchronous MMKV write — won't block the snapshot callback
+            // Synchronous MMKV write - won't block the snapshot callback
             storageSet(cacheKey, list);
           }
         },

@@ -66,7 +66,8 @@ export function listenToConversations(
     .where("members", "array-contains", uid)
     .orderBy("lastMessageAt", "desc")
     .onSnapshot(
-      (snapshot) => onChange(snapshot.docs.map((item) => mapConversation(item.id, item.data()))),
+      (snapshot) =>
+        onChange((snapshot?.docs ?? []).map((item) => mapConversation(item.id, item.data()))),
       onError,
     );
 }
@@ -85,7 +86,7 @@ export async function loadOlderMessages(
     .startAfter(firestore.Timestamp.fromMillis(cursor.createdAt), cursor.id)
     .limit(50)
     .get();
-  return snapshot.docs.map((item) => mapMessage(item.id, item.data()));
+  return (snapshot?.docs ?? []).map((item) => mapMessage(item.id, item.data()));
 }
 
 export function listenToMessages(
@@ -102,7 +103,7 @@ export function listenToMessages(
     .limit(50)
     .onSnapshot(
       (snapshot) =>
-        onChange(snapshot.docs.map((item) => mapMessage(item.id, item.data()))),
+        onChange((snapshot?.docs ?? []).map((item) => mapMessage(item.id, item.data()))),
       onError,
     );
 }

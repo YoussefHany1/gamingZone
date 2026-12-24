@@ -1,20 +1,15 @@
 /**
- * Expo config plugin to optimize Android release builds:
- *  1. gradle.properties → R8 + resource shrinking enabled
- *  2. app/build.gradle → ProGuard optimized rules + minify/shrink from properties
- *  3. proguard-rules.pro → React/Expo keep rules without system-method overrides
- *  4. local release signing → environment-provided keystore only; no debug fallback
+ * Expo config plugin for stable Android release builds:
+ *  1. app/build.gradle - Expo/RN default R8 minify with optimized preset
+ *  2. proguard-rules.pro - preserve React Native/Expo/Kotlin reflection rules
+ *  3. local release signing - environment-provided keystore only; no debug fallback
  *
  * Uses expo/config-plugins APIs for safe, idempotent edits.
  */
 
 const fs = require("node:fs");
 const path = require("node:path");
-const {
-  withGradleProperties,
-  withAppBuildGradle,
-  withDangerousMod,
-} = require("expo/config-plugins");
+const { withAppBuildGradle, withDangerousMod } = require("expo/config-plugins");
 
 const RELEASE_SIGNING_CONFIG_LINES = [
   '            def localKeystore = System.getenv("ANDROID_KEYSTORE")',
@@ -107,7 +102,84 @@ const ensureReleaseSigning = (contents, newline) => {
   return lines.join(newline);
 };
 
-const PROGUARD_RULES = `-keepclassmembers public class com.facebook.react.ReactActivityDelegate {
+const PROGUARD_RULES = `# Add project specific ProGuard rules here.
+# By default, the flags in this file are appended to flags specified
+# in /usr/local/Cellar/android-sdk/24.3.3/tools/proguard/proguard-android.txt
+# You can edit the include path and order by changing the proguardFiles
+# directive in build.gradle.
+#
+# For more details, see
+#   http://developer.android.com/guide/developing/tools/proguard.html
+
+# react-native-reanimated & react-native-worklets
+-keep class com.swmansion.reanimated.** { *; }
+-keep class com.swmansion.worklets.** { *; }
+-keep class com.facebook.react.turbomodule.** { *; }
+
+# react-native-nitro-modules & react-native-mmkv
+-keep class com.margelo.nitro.** { *; }
+-keep class * extends com.margelo.nitro.core.HybridObject { *; }
+
+# Add any project specific keep options here:
+
+-keep,allowobfuscation @interface com.facebook.proguard.annotations.DoNotStrip
+-keep @com.facebook.proguard.annotations.DoNotStrip class *
+-keepclassmembers class * {
+  @com.facebook.proguard.annotations.DoNotStrip *;
+}
+-keep @com.facebook.proguard.annotations.DoNotStripAny class * {
+  *;
+}
+-keep @com.facebook.jni.annotations.DoNotStrip class *
+-keepclassmembers class * {
+  @com.facebook.jni.annotations.DoNotStrip *;
+}
+-keep @com.facebook.jni.annotations.DoNotStripAny class * {
+  *;
+}
+-keep class * implements com.facebook.react.bridge.JavaScriptModule { *; }
+-keep class * implements com.facebook.react.bridge.NativeModule { *; }
+-keep class * implements com.facebook.react.ReactPackage { *; }
+-keep @com.facebook.react.module.annotations.ReactModule class * { *; }
+-keepclassmembers,includedescriptorclasses class * { native <methods>; }
+-keepclassmembers class *  { @com.facebook.react.uimanager.annotations.ReactProp <methods>; }
+-keepclassmembers class *  { @com.facebook.react.uimanager.annotations.ReactPropGroup <methods>; }
+-dontwarn com.facebook.react.**
+-keep,includedescriptorclasses class com.facebook.react.bridge.** { *; }
+-keep,includedescriptorclasses class com.facebook.react.turbomodule.core.** { *; }
+-keep,includedescriptorclasses class com.facebook.react.internal.turbomodule.core.** { *; }
+-keep class com.facebook.jni.** { *; }
+-keep class sun.misc.Unsafe { *; }
+-dontwarn java.nio.file.*
+-dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
+-dontwarn okio.**
+-keep,allowobfuscation @interface com.facebook.yoga.annotations.DoNotStrip
+-keep @com.facebook.yoga.annotations.DoNotStrip class *
+-keepclassmembers class * {
+  @com.facebook.yoga.annotations.DoNotStrip *;
+}
+-keep public class com.facebook.imageutils.** {
+  public *;
+}
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
+-keep class kotlin.Metadata { *; }
+-keep class kotlin.reflect.jvm.internal.** { *; }
+
+# Expo Modules (core, autolinking package list, Kotlin modules, views, records, shared objects)
+-keep public class expo.modules.ExpoModulesPackageList { *; }
+-keep class expo.modules.** { *; }
+-keep class * extends expo.modules.kotlin.modules.Module { *; }
+-keep class * extends expo.modules.kotlin.views.ViewManagerWrapperDelegate { *; }
+-keep class * implements expo.modules.kotlin.records.Record { *; }
+-keep class * extends expo.modules.kotlin.sharedobjects.SharedObject { *; }
+-keepclassmembers class * {
+  @expo.modules.kotlin.records.Field <fields>;
+  @expo.modules.kotlin.records.Field <methods>;
+}
+-keep class * extends expo.modules.core.BasePackage { *; }
+-keep class * implements expo.modules.core.interfaces.Package { *; }
+
+-keepclassmembers public class com.facebook.react.ReactActivityDelegate {
   public *;
   protected *;
   private ReactDelegate mReactDelegate;
@@ -121,23 +193,10 @@ const PROGUARD_RULES = `-keepclassmembers public class com.facebook.react.ReactA
 -keepclassmembers public class com.facebook.react.ReactNativeHost {
   protected *;
 }
--keepclassmembers public class expo.modules.ExpoModulesPackageList {
-  public *;
-}
--keepnames class * extends expo.modules.core.BasePackage
--keepnames class * implements expo.modules.core.interfaces.Package
 -keep class com.squareup.zstd.** { *; }
 -keep class com.facebook.animated.gif.GifImageDecoder { public <init>(...); }
 -keep class com.facebook.animated.webp.WebPImageDecoder { public <init>(...); }
 `;
-
-const withR8GradleProperties = (config) =>
-  withGradleProperties(config, (mod) => {
-    mod.modResults["android.enableR8.fullMode"] = "true";
-    mod.modResults["android.enableMinifyInReleaseBuilds"] = "true";
-    mod.modResults["android.enableShrinkResourcesInReleaseBuilds"] = "true";
-    return mod;
-  });
 
 const withR8BuildGradle = (config) =>
   withAppBuildGradle(config, (mod) => {
@@ -170,12 +229,11 @@ const withProguardRules = (config) =>
         "app",
         "proguard-rules.pro",
       );
-      fs.writeFileSync(rulesPath, PROGUARD_RULES);
+      fs.writeFileSync(rulesPath, `${PROGUARD_RULES}\n`);
       return modConfig;
     },
   ]);
 
-const withR8Optimization = (config) =>
-  withProguardRules(withR8BuildGradle(withR8GradleProperties(config)));
+const withR8Optimization = (config) => withProguardRules(withR8BuildGradle(config));
 
 module.exports = withR8Optimization;

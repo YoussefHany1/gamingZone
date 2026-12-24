@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import React, { memo, useState, useEffect } from "react";
 import { View, Pressable } from "react-native";
 import CustomText from "@/src/components/CustomText";
 import PressScale from "@/src/components/PressScale";
@@ -23,17 +23,19 @@ const GameRatingSection: React.FC<GameRatingSectionProps> = ({
   xpOnFirstRating,
 }) => {
   const colors = useThemeColors();
+  const [localRating, setLocalRating] = useState(rating);
   const { t } = useTranslation();
   const openAuthGate = useAuthGateStore((s) => s.open);
+  useEffect(() => { setLocalRating(rating); }, [rating]);
   const styles = useThemeStyles((c) => ({
     ratingSection: {
-      backgroundColor: "rgba(119, 155, 221, 0.08)",
+      backgroundColor: c.accentSurface,
       borderRadius: 16,
       padding: 20,
       marginVertical: 15,
       alignItems: "center",
       borderWidth: 1,
-      borderColor: "rgba(119, 155, 221, 0.15)",
+      borderColor: c.accentBorder,
     },
     ratingTitle: {
       color: c.text,
@@ -104,7 +106,7 @@ const GameRatingSection: React.FC<GameRatingSectionProps> = ({
         {STARS.map((star) => (
           <Pressable
             key={star}
-            onPress={() => onRate(rating === star ? 0 : star)}
+            onPress={() => { const next = localRating === star ? 0 : star; setLocalRating(next); onRate(next); }}
             style={({ pressed }) => [STAR_STYLE, pressed && { opacity: 0.7 }]}
             hitSlop={{ top: 8, bottom: 8, left: 2, right: 2 }}
             android_ripple={{ color: "rgba(128,128,128,0.25)", borderless: true, radius: 22 }}
@@ -116,18 +118,18 @@ const GameRatingSection: React.FC<GameRatingSectionProps> = ({
           >
             <Star
               size={32}
-              color={colors.textMuted}
-              fill={star <= rating ? colors.textMuted : "transparent"}
+              color={colors.warning ?? "#f5a623"}
+              fill={star <= localRating ? (colors.warning ?? "#f5a623") : "transparent"}
             />
           </Pressable>
         ))}
       </View>
-      {rating > 0 && (
+      {localRating > 0 && (
         <CustomText style={styles.ratingValueText}>
-          {t("games.details.yourRating") ?? "Your Rating"}: {rating} / 5
+          {t("games.details.yourRating") ?? "Your Rating"}: {localRating} / 5
         </CustomText>
       )}
-      {rating === 0 && xpOnFirstRating > 0 ? (
+      {localRating === 0 && xpOnFirstRating > 0 ? (
         <View style={styles.xpHint}>
           <Zap size={13} color={colors.accentText} />
           <CustomText style={styles.xpHintText}>

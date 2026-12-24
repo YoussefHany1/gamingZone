@@ -1204,7 +1204,7 @@
       "lastSeen": "Vu {{when}}"
     },
     "players": {
-      "fallback": "Joueur"
+      "fallback": "Chargement..."
     }
   },
   "aiChat": {

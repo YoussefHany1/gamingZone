@@ -1073,7 +1073,8 @@
       "cancel": "Cancel request",
       "incomingTab": "Incoming",
       "sentTab": "Sent",
-      "cancelled": "Friend request cancelled"
+      "cancelled": "Friend request cancelled",
+      "fallback": "Loading..."
     },
     "chats": {
       "title": "Chats",
@@ -1214,6 +1215,9 @@
     "presence": {
       "online": "Online",
       "lastSeen": "Last seen {{when}}"
+    },
+    "players": {
+      "fallback": "Loading..."
     }
   },
   "aiChat": {

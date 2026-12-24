@@ -83,7 +83,7 @@ export function useUserLists(): {
 
     const unsub = listsRef.onSnapshot(
       (snap) => {
-        const parsed = snap.docs.map((d) => ({
+        const parsed = (snap?.docs ?? []).map((d) => ({
           id: d.id,
           ...(d.data() as Omit<UserList, "id">),
         }));
@@ -104,7 +104,7 @@ export function useUserLists(): {
       (error) => {
         logger.error("[useUserLists] onSnapshot error:", error);
         // The screen's FlashList previously rendered a blank page with no way
-        // to distinguish "no lists" from a failed subscription — surface it.
+        // to distinguish "no lists" from a failed subscription - surface it.
         setError(t("common.dataLoadError"));
         setRefreshing(false);
       },

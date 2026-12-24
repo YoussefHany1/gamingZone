@@ -53,7 +53,7 @@ apps/backend/functions/**/.appwrite/
 # firebase
 *serviceAccountKey.json
 *firebase-adminsdk*.json
-google-services.json
+
 firebase.json
 firebase.js
 firebase-*.json

@@ -1,10 +1,10 @@
 {
-  "expo": {
+    "expo": {
     "name": "Gaming Zone",
     "slug": "gaming-zone",
     "orientation": "default",
     "scheme": "gaming-zone",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "icon": "./assets/logo-background.png",
     "userInterfaceStyle": "automatic",
     "android": {
@@ -155,7 +155,8 @@
         "expo-build-properties",
         {
           "android": {
-            "useLegacyPackaging": true
+            "useLegacyPackaging": true,
+            "enableMinifyInReleaseBuilds": true
           }
         }
       ],

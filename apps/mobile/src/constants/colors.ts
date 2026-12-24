@@ -68,6 +68,7 @@ export interface ThemeColors {
   accentText: string;
   /** Translucent accent border. */
   accentBorder: string;
+  success: string;
 
   //  Lines & overlays
   /** Hairline separators, input borders. */
@@ -111,6 +112,7 @@ export const DARK_COLORS: ThemeColors = Object.freeze({
   overlay: "rgba(0, 0, 0, 0.6)",
 
   danger: "#ff3b30",
+  success: "#71e047",
   warning: "#ffd27f",
   warningSurface: "rgba(60, 48, 10, 0.92)",
   warningBorder: "rgba(255, 210, 127, 0.35)",
@@ -146,6 +148,7 @@ export const LIGHT_COLORS: ThemeColors = Object.freeze({
   overlay: "rgba(12, 26, 51, 0.45)",
 
   danger: "#d92d20",
+  success: "#2e9e2e",
   warning: "#9a6700",
   warningSurface: "#fff8e6",
   warningBorder: "rgba(154, 103, 0, 0.25)",

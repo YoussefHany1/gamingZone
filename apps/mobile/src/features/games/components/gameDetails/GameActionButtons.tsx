@@ -26,7 +26,7 @@ const GameActionButtons: React.FC<GameActionButtonsProps> = ({
   onToggleNotification,
 }) => {
   const colors = useThemeColors();
-  const gradientColors: [string, string] = [colors.accent, "#3b4d6e"];
+  const gradientColors: [string, string] = [colors.accent, colors.accentSurface];
   const styles = useThemeStyles((c) => ({
     container: {
       marginVertical: 16,

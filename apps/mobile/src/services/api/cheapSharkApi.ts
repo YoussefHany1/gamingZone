@@ -97,7 +97,9 @@ export function matchCheapSharkDeals(
   return deals.filter((deal) => {
     const internal = normalizeGameTitle(deal.internalName);
     const title = normalizeGameTitle(deal.title);
-    return significantWords.every((word) => internal.includes(word) || title.includes(word));
+    return significantWords.every(
+      (word) => internal.includes(word) || title.includes(word),
+    );
   });
 }
 

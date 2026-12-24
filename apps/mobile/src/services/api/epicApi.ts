@@ -71,7 +71,10 @@ const SEARCH_QUERY = `
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
 /** Runs one catalog search; returns the raw elements (possibly empty). */
-async function searchEpicCatalog(keywords: string, category: string): Promise<EpicElement[]> {
+async function searchEpicCatalog(
+  keywords: string,
+  category: string,
+): Promise<EpicElement[]> {
   const response = await axios.post<EpicSearchResponse>(
     EPIC_GRAPHQL_URL,
     {
@@ -185,8 +188,8 @@ export async function fetchEpicPrice(
         isOnSale: normalPrice > salePrice,
         url: pageSlug
           ? `https://store.epicgames.com/en-US/p/${pageSlug}`
-          : epicWebsite?.url ??
-            `https://store.epicgames.com/en-US/search?q=${encodeURIComponent(gameName)}`,
+          : (epicWebsite?.url ??
+            `https://store.epicgames.com/en-US/search?q=${encodeURIComponent(gameName)}`),
       };
     }
 

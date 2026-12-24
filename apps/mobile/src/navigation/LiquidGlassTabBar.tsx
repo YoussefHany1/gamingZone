@@ -199,7 +199,7 @@ const LiquidGlassTabBar = memo(
             // Occupy the system gesture/nav strip so tabs are never rendered
             // under it; `tabItem`'s height: "100%" resolves against the
             // remaining 64dp content box, keeping icons centered as before.
-            { height: TAB_BAR_HEIGHT + bottomInset, paddingBottom: bottomInset },
+            { height: TAB_BAR_HEIGHT },
           ]}
         >
           <LinearGradient

@@ -12,10 +12,10 @@ export function useSharedStyles() {
     /** Section heading, 24 sp semi-bold, underlined. */
     sectionHeader: {
       color: c.text,
-      fontSize: 24,
+      fontSize: 18,
       fontWeight: "600",
-      textDecorationLine: "underline",
       marginTop: 10,
+      marginBottom: 6,
     },
     /** Muted sub-text used in lists and secondary labels. */
     mutedText: {

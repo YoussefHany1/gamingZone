@@ -77,11 +77,7 @@ const GameDetailsContent: React.FC<GameDetailsContentProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language;
-  const bottomInset = useBottomInset();
-  const contentStyle = useMemo(
-    () => [styles.content, { paddingBottom: bottomInset }],
-    [bottomInset],
-  );
+  const contentStyle = styles.content;
 
   // First cold load — no cache, still deferring the full render.
   if (!isReady) {
@@ -145,15 +141,17 @@ const GameDetailsContent: React.FC<GameDetailsContentProps> = ({
           />
         ) : null}
 
-        {/* Action buttons — static (route params), always shown */}
-        <GameActionButtons
-          claimUrl={claimUrl}
-          store={store}
-          onAddToList={handleAddToList}
-          isUpcoming={isUpcomingGame(game)}
-          isSubscribed={isSubscribed}
-          onToggleNotification={onToggleNotification}
-        />
+        {/* Action buttons — hidden while loading */}
+        {!loading && (
+          <GameActionButtons
+            claimUrl={claimUrl}
+            store={store}
+            onAddToList={handleAddToList}
+            isUpcoming={isUpcomingGame(game)}
+            isSubscribed={isSubscribed}
+            onToggleNotification={onToggleNotification}
+          />
+        )}
 
         {/* Rating Section */}
         {game && (
@@ -198,8 +196,7 @@ const GameDetailsContent: React.FC<GameDetailsContentProps> = ({
           />
         ) : null}
 
-        {/* Ad — always shown */}
-        <AdSlot marginVertical={20} />
+        {!loading && <AdSlot marginVertical={20} />}
 
         {/* Language support table */}
         {loading ? (
@@ -219,8 +216,7 @@ const GameDetailsContent: React.FC<GameDetailsContentProps> = ({
           />
         ) : null}
 
-        {/* Second ad — always shown */}
-        <AdSlot marginVertical={20} />
+        {!loading && <AdSlot marginVertical={20} />}
 
         {/* PC System Requirements — has its own internal skeleton via pcReqLoading */}
         <GamePcRequirements

@@ -57,7 +57,7 @@ export function listenToFriendships(
     .onSnapshot(
       (snapshot) =>
         onChange(
-          snapshot.docs.map((doc) => ({
+          (snapshot?.docs ?? []).map((doc) => ({
             id: doc.id,
             ...(doc.data() as Omit<Friendship, "id">),
           })),
@@ -78,7 +78,7 @@ export function listenToIncomingRequests(
     .onSnapshot(
       (snapshot) =>
         onChange(
-          snapshot.docs.map((doc) => ({
+          (snapshot?.docs ?? []).map((doc) => ({
             id: doc.id,
             ...(doc.data() as Omit<FriendRequest, "id">),
           })),
@@ -99,7 +99,7 @@ export function listenToSentRequests(
     .onSnapshot(
       (snapshot) =>
         onChange(
-          snapshot.docs.map((doc) => ({
+          (snapshot?.docs ?? []).map((doc) => ({
             id: doc.id,
             ...(doc.data() as Omit<FriendRequest, "id">),
           })),

@@ -79,7 +79,7 @@ function GameDetailsMeta({
     },
     platform: {
       color: c.text,
-      fontSize: 17,
+      fontSize: 13,
       fontWeight: "500",
       backgroundColor: c.accentSurface,
       paddingVertical: 3,
@@ -93,14 +93,14 @@ function GameDetailsMeta({
     },
     rating: {
       borderRadius: 50,
-      width: 70,
-      height: 70,
+      width: 56,
+      height: 56,
       justifyContent: "center",
       alignItems: "center",
     },
     ratingText: {
       color: c.text,
-      fontSize: 34,
+      fontSize: 22,
       fontWeight: "bold",
     },
     ratingCount: {
@@ -111,12 +111,9 @@ function GameDetailsMeta({
       paddingVertical: 3,
       paddingHorizontal: 8,
       borderRadius: 8,
-      marginRight: 22,
-      marginTop: 5,
-      justifyContent: "center",
       alignItems: "center",
-      alignSelf: "flex-end",
       minWidth: 45,
+      marginTop: 10,
     },
     ageRatingText: {
       color: c.text,
@@ -160,23 +157,24 @@ function GameDetailsMeta({
             </LinearGradient>
           ) : (
             <View style={[styles.rating, { backgroundColor: colors.accent }]}>
-              <CustomText style={styles.ratingText}>N/A</CustomText>
+              <CustomText style={[styles.ratingText, { fontSize: 14 }]}>N/A</CustomText>
             </View>
           )}
+          <View style={{ flexDirection: "column" }}>
+            {(totalRatingCount ?? 0) > 0 && (
+              <CustomText style={styles.ratingCount}>
+                {totalRatingCount} {t("games.details.userRatings", "user ratings")}
+              </CustomText>
+            )}
+          </View>
 
-          {(totalRatingCount ?? 0) > 0 && (
-            <CustomText style={styles.ratingCount}>
-              {totalRatingCount} {t("games.details.userRatings", "user ratings")}
-            </CustomText>
+          {ageRating && (
+            <View style={[styles.ageRatingBadge, { backgroundColor: ageRating.color }]}>
+              <CustomText style={styles.ageRatingText}>{ageRating.label}</CustomText>
+            </View>
           )}
         </View>
       </View>
-
-      {ageRating && (
-        <View style={[styles.ageRatingBadge, { backgroundColor: ageRating.color }]}>
-          <CustomText style={styles.ageRatingText}>{ageRating.label}</CustomText>
-        </View>
-      )}
     </View>
   );
 }

@@ -1204,7 +1204,7 @@
       "lastSeen": "अंतिम बार {{when}} देखा गया"
     },
     "players": {
-      "fallback": "खिलाड़ी"
+      "fallback": "लोड हो रहा है..."
     }
   },
   "aiChat": {

@@ -17,7 +17,7 @@ module.exports = function(api) {
   // Required for react-native-reanimated v4 — must be last plugin.
   // Without this, Reanimated uses synchronouslyUpdateUIProps on the main thread,
   // which blocks UI rendering (especially with SVG + ScrollView) and causes ANR.
-  plugins.push('react-native-reanimated/plugin');
+  plugins.push('react-native-worklets/plugin');
 
   return {
     presets: ['babel-preset-expo'],

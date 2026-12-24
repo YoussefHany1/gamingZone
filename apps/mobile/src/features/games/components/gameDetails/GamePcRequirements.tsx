@@ -39,9 +39,8 @@ const GamePcRequirements: React.FC<
     },
     tab: {
       paddingVertical: 7,
-      width: "50%",
+      flex: 1,
       paddingHorizontal: 16,
-      borderRadius: 10,
     },
     tabActive: {
       backgroundColor: c.accent,

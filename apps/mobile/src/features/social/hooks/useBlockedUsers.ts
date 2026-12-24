@@ -31,7 +31,7 @@ export function useBlockedUsers(uid: string) {
           .collection("uids")
           .get();
 
-        const users: BlockedUser[] = snapshot.docs.map((doc) => {
+        const users: BlockedUser[] = (snapshot?.docs ?? []).map((doc) => {
           const data = doc.data();
           return {
             uid: doc.id,

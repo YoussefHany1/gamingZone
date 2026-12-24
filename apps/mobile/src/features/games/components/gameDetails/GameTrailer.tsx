@@ -1,11 +1,5 @@
 import React, { memo, useState } from "react";
-import {
-  View,
-  StyleSheet,
-  Modal,
-  Pressable,
-  Image,
-} from "react-native";
+import { View, StyleSheet, Modal, Pressable, Image } from "react-native";
 import { Play, X } from "lucide-react-native";
 import CustomText from "@/src/components/CustomText";
 import YoutubePlayer from "react-native-youtube-iframe";
@@ -68,15 +62,9 @@ const GameTrailer: React.FC<GameTrailerProps> = ({ videos }) => {
         accessibilityRole="button"
         accessibilityLabel={t("games.details.trailer")}
       >
-        <Image
-          source={{ uri: thumbnail }}
-          style={styles.thumbnail}
-          resizeMode="cover"
-        />
+        <Image source={{ uri: thumbnail }} style={styles.thumbnail} resizeMode="cover" />
         <View style={[styles.playOverlay, { backgroundColor: colors.overlay }]}>
-          <View
-            style={[styles.playButton, { backgroundColor: colors.accent }]}
-          >
+          <View style={[styles.playButton, { backgroundColor: colors.accent }]}>
             <Play size={28} color={colors.onAccent} fill={colors.onAccent} />
           </View>
         </View>
@@ -88,20 +76,13 @@ const GameTrailer: React.FC<GameTrailerProps> = ({ videos }) => {
         animationType="fade"
         onRequestClose={() => setPlaying(false)}
       >
-        <View
-          style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}
-        >
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={() => setPlaying(false)}
             accessibilityLabel={t("common.close")}
           />
-          <View
-            style={[
-              styles.modalContent,
-              { backgroundColor: colors.surface },
-            ]}
-          >
+          <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
             <Pressable
               onPress={() => setPlaying(false)}
               style={styles.closeBtn}
@@ -112,13 +93,7 @@ const GameTrailer: React.FC<GameTrailerProps> = ({ videos }) => {
             </Pressable>
             {/* Mounted only while the modal is open — the WebView is torn
                 down on close, freeing the YouTube player's memory. */}
-            {playing && (
-              <YoutubePlayer
-                height={250}
-                play
-                videoId={trailer.video_id}
-              />
-            )}
+            {playing && <YoutubePlayer height={200} play videoId={trailer.video_id} />}
           </View>
         </View>
       </Modal>

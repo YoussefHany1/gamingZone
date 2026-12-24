@@ -30,12 +30,12 @@ const StorePriceInfo: React.FC<{
     },
     // Discounted price reads as a status, so it keeps a fixed green.
     price: {
-      color: "#71e047",
+      color: c.success,
       fontSize: 11,
       fontWeight: "700",
     },
     salePrice: {
-      color: "#71e047",
+      color: c.success,
       fontSize: 12,
       fontWeight: "800",
     },

@@ -41,9 +41,9 @@ export type SettingsStackParamList = {
 
 export type MainTabParamList = {
   Home: undefined;
-  News: undefined;
+  News: NavigatorScreenParams<NewsStackParamList> | undefined;
   Games: undefined;
-  Settings: undefined;
+  Settings: NavigatorScreenParams<SettingsStackParamList> | undefined;
   Social: NavigatorScreenParams<SocialStackParamList> | undefined;
 };
 

@@ -67,7 +67,7 @@ const GameDetails = ({ route, navigation }: Props) => {
         <ScrollView
           ref={details.scrollRef}
           style={styles.container}
-          contentContainerStyle={{ paddingBottom: bottomInset }}
+          contentContainerStyle={{}}
           showsVerticalScrollIndicator={false}
           onScroll={details.onScroll}
           scrollEventThrottle={16}

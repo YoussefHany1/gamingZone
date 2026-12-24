@@ -34,14 +34,16 @@ const Shimmer = memo(({ style }: { style: ViewStyle }) => {
   const shimmerX = useRef(new Animated.Value(-BAR_WIDTH * 0.4)).current;
 
   useEffect(() => {
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.timing(shimmerX, {
         toValue: BAR_WIDTH * 1.2,
         duration: 1200,
         easing: Easing.linear,
         useNativeDriver: true,
       }),
-    ).start();
+    );
+    loop.start();
+    return () => loop.stop();
   }, [shimmerX]);
 
   return <Animated.View style={[style, { transform: [{ translateX: shimmerX }] }]} />;
@@ -53,7 +55,7 @@ const PulseGlow = memo(({ style }: { style: ViewStyle }) => {
   const opacity = useRef(new Animated.Value(0.3)).current;
 
   useEffect(() => {
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, {
           toValue: 1,
@@ -68,7 +70,9 @@ const PulseGlow = memo(({ style }: { style: ViewStyle }) => {
           useNativeDriver: true,
         }),
       ]),
-    ).start();
+    );
+    loop.start();
+    return () => loop.stop();
   }, [opacity]);
 
   return <Animated.View style={[style, { opacity }]} />;

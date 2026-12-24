@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Keyboard } from "react-native";
 import { runAfterInteractions } from "@/src/utils/runAfterInteractions";
 import { useScrollDirection } from "@/src/hooks/useScrollDirection";
@@ -17,8 +17,17 @@ function countActiveFilters(f: GameFilters): number {
 export function useGames() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [submittedQuery, setSubmittedQuery] = useState<string>("");
-  const [filterVisible, setFilterVisible] = useState<boolean>(false);
   const [searchFocused, setSearchFocused] = useState<boolean>(false);
+  const [filterVisible, setFilterVisible] = useState<boolean>(false);
+  const searchBlurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (searchBlurTimerRef.current) {
+        clearTimeout(searchBlurTimerRef.current);
+      }
+    };
+  }, []);
   const [filters, setFilters] = useState<GameFilters>({
     year: null,
     genre: null,
@@ -54,12 +63,22 @@ export function useGames() {
   }, [searchQuery]);
 
   const handleSearchFocus = useCallback((): void => {
+    if (searchBlurTimerRef.current) {
+      clearTimeout(searchBlurTimerRef.current);
+      searchBlurTimerRef.current = null;
+    }
     setSearchFocused(true);
   }, []);
 
   const handleSearchBlur = useCallback((): void => {
     // Slight delay so a tap on a suggestion row fires before hiding
-    setTimeout(() => setSearchFocused(false), 150);
+    if (searchBlurTimerRef.current) {
+      clearTimeout(searchBlurTimerRef.current);
+    }
+    searchBlurTimerRef.current = setTimeout(() => {
+      setSearchFocused(false);
+      searchBlurTimerRef.current = null;
+    }, 150);
   }, []);
 
   /** Called when user picks a suggestion – clears input & hides autocomplete */

@@ -1204,7 +1204,7 @@
       "lastSeen": "Visto {{when}}"
     },
     "players": {
-      "fallback": "Jugador"
+      "fallback": "Cargando.."
     }
   },
   "aiChat": {

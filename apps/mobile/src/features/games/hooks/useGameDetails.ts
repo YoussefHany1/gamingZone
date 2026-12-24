@@ -125,10 +125,7 @@ export const useGameDetails = ({
     [game?.collections],
   );
 
-  const similarGames = useMemo(
-    () => game?.similar_games ?? [],
-    [game?.similar_games],
-  );
+  const similarGames = useMemo(() => game?.similar_games ?? [], [game?.similar_games]);
 
   // ── Loaded independently of the main payload ─────────────────────────────
   const { rating, rateGame } = useGameRating(currentId, gameDataForList);
@@ -150,14 +147,16 @@ export const useGameDetails = ({
   // Opening the screen — or switching game in place — starts at the top.
   useEffect(() => {
     if (game && !loading) {
-      setTimeout(() => {
+      const scrollTimer = setTimeout(() => {
         try {
           scrollRef.current?.scrollTo({ x: 0, y: 0, animated: true });
         } catch (_e) {
           // scroll may fail if the ref is unmounted — safe to ignore
         }
       }, 50);
+      return () => clearTimeout(scrollTimer);
     }
+    return undefined;
   }, [game, loading]);
 
   const handleGoBack = useCallback(() => navigation.goBack(), [navigation]);

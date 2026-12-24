@@ -88,6 +88,7 @@ export const useAuthStore = create<AuthStore>()(
 
         if (!comingToForeground) return;
 
+        if (resumeTimer) clearTimeout(resumeTimer);
         resumeTimer = setTimeout(() => {
           // Use get() to read the live state — no stale closure risk
           if (!get().isLoading) return; // already resolved, nothing to do

@@ -66,13 +66,13 @@ export function useLibraryHasGames(): LibraryHasGamesState {
         .collection("games")
         .onSnapshot(
           (snap) => {
-            counts[listId] = snap.size;
+            counts[listId] = snap?.size ?? 0;
             if (!mounted) return;
             setHasGames(counts.playing > 0 || counts.played > 0);
             markResolved();
           },
           (error) => {
-            logger.error("[useLibraryHasGames] onSnapshot error:", error);
+            logger.warn("[useLibraryHasGames] onSnapshot error:", error);
             markResolved();
           },
         );

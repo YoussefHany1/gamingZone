@@ -19,6 +19,7 @@ const GameDetailsGrid: React.FC<GameDetailsGridProps> = ({
       flexDirection: "row",
       justifyContent: "space-between",
       flexWrap: "wrap",
+      rowGap: 12,
     },
     cell: {
       width: "50%",

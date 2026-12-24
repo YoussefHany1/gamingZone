@@ -49,7 +49,8 @@ function parseAmount(raw: string | number | undefined): number | null {
 }
 
 /** Titles that aren't the base game — never chosen by fuzzy matches. */
-const NON_GAME_TITLE = /(demo|sound ?track|bonus|dlc|expansion|artbook|wallpaper|converter)/;
+const NON_GAME_TITLE =
+  /(demo|sound ?track|bonus|dlc|expansion|artbook|wallpaper|converter)/;
 
 /**
  * Ranks catalog hits against the game title: exact normalised titles first,
@@ -141,7 +142,9 @@ export async function fetchGogPrice(
         url:
           best.storeLink ??
           gogWebsite?.url ??
-          (best.slug || best.id ? `https://www.gog.com/en/game/${best.slug ?? best.id}` : null) ??
+          (best.slug || best.id
+            ? `https://www.gog.com/en/game/${best.slug ?? best.id}`
+            : null) ??
           "https://www.gog.com/",
       };
     }

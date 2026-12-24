@@ -36,7 +36,7 @@ export function usePlaySessions(uid: string) {
       .onSnapshot(
         (snapshot) =>
           setSessions(
-            snapshot.docs.map((doc) => ({
+            (snapshot?.docs ?? []).map((doc) => ({
               id: doc.id,
               ...(doc.data() as Omit<PlaySession, "id">),
             })),

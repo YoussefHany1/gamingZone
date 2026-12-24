@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export type UseHomeRefreshResult = {
   refreshing: boolean;
@@ -15,11 +15,26 @@ export type UseHomeRefreshResult = {
 export function useHomeRefresh(): UseHomeRefreshResult {
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [refreshToken, setRefreshToken] = useState<number>(0);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleRefresh = useCallback((): void => {
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current);
+    }
     setRefreshing(true);
     setRefreshToken((token) => token + 1);
-    setTimeout(() => setRefreshing(false), 900);
+    refreshTimerRef.current = setTimeout(() => {
+      setRefreshing(false);
+      refreshTimerRef.current = null;
+    }, 900);
   }, []);
 
   return { refreshing, refreshToken, handleRefresh };

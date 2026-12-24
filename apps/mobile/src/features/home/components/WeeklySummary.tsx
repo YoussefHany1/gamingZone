@@ -271,7 +271,13 @@ const WeeklySummary = memo(function WeeklySummary({ refreshToken = 0 }: WeeklySu
     if (!subscribed) return;
     const id = summaryDoc?.$id;
     if (!id) return;
-    if (storageGet<string>(LAST_NOTIFIED_KEY) === id) return;
+    const lastNotified = storageGet<string>(LAST_NOTIFIED_KEY);
+    if (lastNotified === null) {
+      // First launch: record baseline without notifying
+      storageSet(LAST_NOTIFIED_KEY, id);
+      return;
+    }
+    if (lastNotified === id) return;
     storageSet(LAST_NOTIFIED_KEY, id);
     void showSummaryNotification(
       t("home.weeklySummary.notification.title"),

@@ -1206,11 +1206,11 @@
       "refreshed": "تم التحديث"
     },
     "presence": {
-      "online": "متصل الآن",
-      "lastSeen": "آخر ظهور {{when}}"
+      "online": "متصل",
+      "lastSeen": "شوهد {{when}}"
     },
     "players": {
-      "fallback": "لاعب"
+      "fallback": "تحميل.."
     }
   },
   "aiChat": {

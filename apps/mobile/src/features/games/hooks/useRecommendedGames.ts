@@ -203,25 +203,34 @@ export function useRecommendedGames(): RecommendedGamesState {
       return listsRef
         .doc(listId)
         .collection("games")
-        .onSnapshot((snap) => {
-          const listGames = snap.docs.map((doc) => doc.data() as UserListGameDoc);
-          idsRef.current[listId] = listGames.map((game) => game.id);
-          if (keepDocs && listId !== "wantToPlay") {
-            docsRef.current[listId] = listGames;
-          }
-          if (mountedRef.current) {
-            setHasLibraryGames(hasAnyLibraryGame(idsRef.current));
-          }
+        .onSnapshot(
+          (snap) => {
+            const listGames = (snap?.docs ?? []).map((doc) => doc.data() as UserListGameDoc);
+            idsRef.current[listId] = listGames.map((game) => game.id);
+            if (keepDocs && listId !== "wantToPlay") {
+              docsRef.current[listId] = listGames;
+            }
+            if (mountedRef.current) {
+              setHasLibraryGames(hasAnyLibraryGame(idsRef.current));
+            }
 
-          if (!isInitial) {
-            onInputsChanged();
-            return;
-          }
+            if (!isInitial) {
+              onInputsChanged();
+              return;
+            }
 
-          isInitial = false;
-          snapshotCountRef.current += 1;
-          if (snapshotCountRef.current === LIBRARY_LIST_COUNT) onListsInitialReady();
-        });
+            isInitial = false;
+            snapshotCountRef.current += 1;
+            if (snapshotCountRef.current === LIBRARY_LIST_COUNT) onListsInitialReady();
+          },
+          (error) => {
+            logger.warn("[useRecommendedGames] list snapshot error:", error);
+            if (!isInitial) return;
+            isInitial = false;
+            snapshotCountRef.current += 1;
+            if (snapshotCountRef.current === LIBRARY_LIST_COUNT) onListsInitialReady();
+          },
+        );
     };
 
     const unsubscribeUser = userRef.onSnapshot(

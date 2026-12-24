@@ -47,7 +47,9 @@ export async function fetchLinkState(
       "[linkedAccountsApi] /linked-accounts/state request failed",
       new Error(
         `HTTP ${status ?? "?"} — ${
-          typeof body === "string" ? body.slice(0, 120) : (JSON.stringify(body) ?? "").slice(0, 120)
+          typeof body === "string"
+            ? body.slice(0, 120)
+            : (JSON.stringify(body) ?? "").slice(0, 120)
         }`,
       ),
     );
@@ -60,9 +62,9 @@ export async function fetchLinkState(
 }
 
 /** Exchanges a one-time NPSSO token for a stored (server-side) PSN link. */
-export async function linkPsnAccount(npsso: string): Promise<
-  { ok: true; onlineId: string | null } | { ok: false; message?: string }
-> {
+export async function linkPsnAccount(
+  npsso: string,
+): Promise<{ ok: true; onlineId: string | null } | { ok: false; message?: string }> {
   const idToken = await getBackendIdToken();
   if (!idToken) return { ok: false };
 
@@ -78,9 +80,8 @@ export async function linkPsnAccount(npsso: string): Promise<
     return { ok: true, onlineId: response.data?.onlineId ?? null };
   } catch (error: unknown) {
     logger.warn("[linkedAccountsApi] /psn/link failed", error);
-    const rawMessage = (
-      error as { response?: { data?: { message?: unknown } } }
-    )?.response?.data?.message;
+    const rawMessage = (error as { response?: { data?: { message?: unknown } } })
+      ?.response?.data?.message;
     if (typeof rawMessage === "string") return { ok: false, message: rawMessage };
     return { ok: false };
   }
@@ -104,7 +105,8 @@ export async function syncPsnTitles(): Promise<PsnSyncResponse> {
       },
     );
     return response.data?.status ? response.data : { status: "error" };
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[linkedAccountsApi] /psn/sync failed", error);
     return { status: "error" };
   }
 }
@@ -129,15 +131,20 @@ export async function syncXboxTitles(): Promise<XboxSyncResponse> {
       },
     );
     return response.data?.status ? response.data : { status: "error" };
-  } catch {
+  } catch (error: unknown) {
+    logger.warn("[linkedAccountsApi] /xbox/sync failed", error);
     return { status: "error" };
   }
 }
 
 /**
- * Maps a list of titles to IGDB games through the global server-side name
- * cache. The endpoint accepts 200 titles per call, so longer lists are split
- * into chunks and merged (results are aligned with the input order).
+ * Resolves official store titles to IGDB games on the backend (POST, because the
+ * title list would exceed a query string). The backend normalizes, exact-matches
+ * by the localized name (so "Grand Theft Auto V" never becomes the GTA 2 remake
+ * whose slug happens to equal that name) and - only when the full batch still
+ * has no match - falls back to a single slug probe. Returns one result per input
+ * in the same order, or an empty array when there is no auth session or the
+ * request fails.
  */
 export async function mapTitlesToIgdb(
   titles: string[],

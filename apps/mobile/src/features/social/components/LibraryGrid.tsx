@@ -59,7 +59,7 @@ const LibraryGrid = memo(({ profile, isOwner }: LibraryGridProps): React.ReactEl
           (snapshot) => {
             setLists((current) => ({
               ...current,
-              [listId]: snapshot.docs.map((doc) => ({
+              [listId]: (snapshot?.docs ?? []).map((doc) => ({
                 ...(doc.data() as Omit<GameEntry, "id">),
                 id: doc.id,
               })),
