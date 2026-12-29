@@ -47,6 +47,9 @@
     "enabled": true,
     "head_sampling_rate": 0.05,
   },
+  "vars": {
+    "EDGE_CACHE": "on",
+  },
   "routes": [
     {
       "pattern": "gz1.games",

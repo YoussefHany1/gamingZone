@@ -10,21 +10,31 @@ export default function robots(): MetadataRoute.Robots {
   const baseUrl = getSiteBaseUrl();
 
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: [
-        "/api/",
-        "/admin/",
-        "/profile",
-        "/en/profile",
-        "/ar/profile",
-        "/en/auth",
-        "/ar/auth",
-        "/en/chat",
-        "/ar/chat",
-      ],
-    },
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: [
+          "/api/",
+          "/admin/",
+          "/profile",
+          "/en/profile",
+          "/ar/profile",
+          "/en/auth",
+          "/ar/auth",
+          "/en/chat",
+          "/ar/chat",
+        ],
+      },
+      { userAgent: "AhrefsBot", disallow: "/" },
+      { userAgent: "SemrushBot", disallow: "/" },
+      { userAgent: "SERankingBacklinksBot", disallow: "/" },
+      { userAgent: "MJ12bot", disallow: "/" },
+      { userAgent: "DotBot", disallow: "/" },
+      { userAgent: "KeenableBot", disallow: "/" },
+      { userAgent: "BLEXBot", disallow: "/" },
+      { userAgent: "DataForSeoBot", disallow: "/" },
+    ],
     sitemap: `${baseUrl}/sitemap.xml`,
   };
 }
